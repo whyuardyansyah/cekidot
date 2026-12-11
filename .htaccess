@@ -1,0 +1,19 @@
+# Protect root application directories and environment files if Apache points to project root
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
+<FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|AGENTS\.md|README\.md|deploy\.md|PRD\.md|.*\.(sql|log|bak|old|sqlite|sqlite3))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|\.git)(/|$) - [F,L,NC]
+</IfModule>
