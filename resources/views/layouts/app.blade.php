@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'CEKIDOT - Dinas Pariwisata')</title>
+    <title>@yield('title', 'CEKIDOT - Dispar')</title>
     <link rel="icon" href="{{ asset('assets/img/logo-sulteng.png') }}" type="image/png">
     <link rel="stylesheet" href="{{ asset('assets/css/fontawesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
