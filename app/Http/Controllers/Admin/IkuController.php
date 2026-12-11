@@ -300,8 +300,6 @@ class IkuController extends Controller
                 }
             }
             if ($pdrb_adhb_ekraf > 0) {
-                // total_ekraf sudah dalam Rupiah, pdrb_adhb_ekraf dalam Miliar Rupiah
-                // konversi pdrb_adhb_ekraf ke Rupiah dulu sebelum bagi
                 $proporsi_ekraf = ($total_ekraf / ($pdrb_adhb_ekraf * 1_000_000_000)) * 100;
                 $proporsi_ekraf = round($proporsi_ekraf, 4);
             }
@@ -347,7 +345,14 @@ class IkuController extends Controller
         $hasil_formatted = number_format($hasil, 4, ',', '.');
 
         $target_db = (float) $pdrb_data->target;
-        $realitas = $hasil;
+        
+        // PERBAIKAN DI SINI: Kunci realisasi khusus untuk Wisatawan agar selalu ambil angka Mancanegara
+        if ($kategori_aktif == 'Wisatawan') {
+            $realitas = $total_mancanegara; 
+        } else {
+            $realitas = $hasil;
+        }
+
         $capaian = 0;
         if ($target_db > 0) {
             $capaian = ($realitas / $target_db) * 100;

@@ -791,14 +791,12 @@
                 $sumberRaw = trim((string) ($d->sumber_data ?? ''));
                 $isSafeUrl = $sumberRaw !== '' && preg_match('#^https?://#i', $sumberRaw) === 1;
                 $fileName = !empty($d->file_sumber) ? basename((string) $d->file_sumber) : '';
-                $hasSumberFile = $fileName !== ''
-                    && (is_file(public_path('storage/uploads/capaian/'.$fileName))
-                        || is_file(storage_path('app/public/uploads/capaian/'.$fileName)));
+                $hasSumberFile = $fileName !== '';
                 $pjText = trim((string) ($d->penanggung_jawab ?? ''));
             @endphp
             <div class="ledger-row"
                  data-predikat="{{ $predikat['slug'] }}"
-                 data-search="{{ mb_strtolower($d->program . ' ' . $d->sasaran . ' ' . $d->indikator . ' ' . $sumberRaw . ' ' . $pjText) }}">
+                 data-search="{{ strtolower($d->program . ' ' . $d->sasaran . ' ' . $d->indikator . ' ' . $sumberRaw . ' ' . $pjText) }}">
                 <div class="col-index">{{ $no++ }}</div>
 
                 <div class="col-program">
@@ -842,7 +840,7 @@
                     @if($isSafeUrl)
                         <a href="{{ $sumberRaw }}" target="_blank" rel="noopener noreferrer" class="sumber-link" title="{{ $sumberRaw }}">
                             <i class="fas fa-external-link-alt"></i>
-                            <span>{{ \Illuminate\Support\Str::limit(preg_replace('#^https?://#i', '', $sumberRaw), 28) }}</span>
+                            <span>{{ substr($sumberRaw, 0, 30) }}...</span>
                         </a>
                     @elseif($sumberRaw !== '')
                         <span class="sumber-plain">{{ $sumberRaw }}</span>
@@ -857,7 +855,7 @@
                            class="sumber-doc-link"
                            title="{{ $fileName }}">
                             <i class="fas fa-file-alt"></i>
-                            <span>{{ \Illuminate\Support\Str::limit($fileName, 24) }}</span>
+                            <span>{{ substr($fileName, 0, 20) }}...</span>
                         </a>
                     @endif
                 </div>
