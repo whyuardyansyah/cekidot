@@ -21,18 +21,7 @@ class MonevController extends Controller
     private const TAHUN_LIST = ['2025', '2026', '2027', '2028', '2029', '2030'];
 
     private const BULAN_LIST = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember',
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
     ];
 
     private const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -134,6 +123,7 @@ class MonevController extends Controller
         }
     }
 
+    // PERBAIKAN: Menggunakan create satu per satu agar tidak memory limit / timeout
     private function populateMissingSlotsForItem(MonevRenaksiItem $item, ?string $skipTahun = null, ?string $skipBulan = null): void
     {
         $existingPairs = MonevBulanan::where('renaksi_item_id', $item->id)
@@ -143,7 +133,6 @@ class MonevController extends Controller
             ->all();
 
         $now = now();
-        $batch = [];
 
         foreach (self::TAHUN_LIST as $tahun) {
             foreach (self::BULAN_LIST as $bulan) {
@@ -154,7 +143,7 @@ class MonevController extends Controller
                     continue;
                 }
 
-                $batch[] = [
+                MonevBulanan::create([
                     'renaksi_item_id' => $item->id,
                     'urutan' => $item->urutan,
                     'tahun' => $tahun,
@@ -171,16 +160,7 @@ class MonevController extends Controller
                     'file_sumber' => null,
                     'faktor_penghambat' => '',
                     'faktor_pendukung' => '',
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
-            }
-        }
-
-        // PERBAIKAN: Pecah insert menjadi beberapa bagian (chunk) agar tidak timeout
-        if ($batch !== []) {
-            foreach (array_chunk($batch, 50) as $chunk) {
-                MonevBulanan::insert($chunk);
+                ]);
             }
         }
     }
@@ -231,11 +211,9 @@ class MonevController extends Controller
             ->flip()
             ->all();
 
-        $now = now();
-        $missing = [];
         foreach ($items as $item) {
             if (! isset($existingItemIds[$item->id])) {
-                $missing[] = [
+                MonevBulanan::create([
                     'renaksi_item_id' => $item->id,
                     'urutan' => $item->urutan,
                     'tahun' => $tahun,
@@ -252,16 +230,7 @@ class MonevController extends Controller
                     'file_sumber' => null,
                     'faktor_penghambat' => '',
                     'faktor_pendukung' => '',
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
-            }
-        }
-
-        // PERBAIKAN: Pecah insert menjadi beberapa bagian (chunk)
-        if ($missing !== []) {
-            foreach (array_chunk($missing, 50) as $chunk) {
-                MonevBulanan::insert($chunk);
+                ]);
             }
         }
 
