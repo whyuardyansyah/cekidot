@@ -177,8 +177,11 @@ class MonevController extends Controller
             }
         }
 
+        // PERBAIKAN: Pecah insert menjadi beberapa bagian (chunk) agar tidak timeout
         if ($batch !== []) {
-            MonevBulanan::insert($batch);
+            foreach (array_chunk($batch, 50) as $chunk) {
+                MonevBulanan::insert($chunk);
+            }
         }
     }
 
@@ -255,8 +258,11 @@ class MonevController extends Controller
             }
         }
 
+        // PERBAIKAN: Pecah insert menjadi beberapa bagian (chunk)
         if ($missing !== []) {
-            MonevBulanan::insert($missing);
+            foreach (array_chunk($missing, 50) as $chunk) {
+                MonevBulanan::insert($chunk);
+            }
         }
 
         $akumulasiCount = MonevAkumulasi::where('tahun', $tahun)->count();
