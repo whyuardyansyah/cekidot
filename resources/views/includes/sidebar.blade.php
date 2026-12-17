@@ -1,6 +1,6 @@
 @php
     $user = auth()->user();
-    $total_baru = App\Models\SuratMasuk::where('status', 'baru')->count();
+    $total_baru = $total_baru ?? App\Models\SuratMasuk::where('status', 'baru')->count();
 @endphp
 
 <aside class="sidebar" id="sidebar">

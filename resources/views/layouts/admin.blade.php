@@ -19,11 +19,11 @@
             navigation: auto;
         }
         .main-content > .overlay {
-            animation: adminEntryFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: adminEntryFade 0.18s ease-out;
         }
         @keyframes adminEntryFade {
-            from { opacity: 0.72; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0.78; }
+            to { opacity: 1; }
         }
         @media (prefers-reduced-motion: reduce) {
             .main-content > .overlay { animation: none; }
@@ -75,25 +75,14 @@
         updateSidebarClock();
         setInterval(updateSidebarClock, 1000);
 
-        // Prefetch link sidebar admin saat hover agar perpindahan menu dashboard terasa instan
-        (function() {
-            var prefetched = new Set();
-            document.querySelectorAll('.sidebar-nav a[href]').forEach(function(link) {
-                link.addEventListener('pointerenter', function() {
-                    var href = this.getAttribute('href') || '';
-                    if (!href || href.charAt(0) === '#' || prefetched.has(this.href)) return;
-                    if (this.href === window.location.href) return;
-                    prefetched.add(this.href);
-                    var el = document.createElement('link');
-                    if (el.relList && el.relList.supports && el.relList.supports('prefetch')) {
-                        el.rel = 'prefetch';
-                        el.as = 'document';
-                        el.href = this.href;
-                        document.head.appendChild(el);
-                    }
-                }, { passive: true });
+        // Pastikan seluruh modal overlay berada langsung di bawah body agar position:fixed selalu konsisten di tengah viewport
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.main-content .modal-overlay, .main-content .modal-ov').forEach(function(modal) {
+                if (modal.parentElement !== document.body) {
+                    document.body.appendChild(modal);
+                }
             });
-        })();
+        });
     </script>
     @yield('scripts')
 </body>

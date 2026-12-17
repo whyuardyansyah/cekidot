@@ -706,7 +706,7 @@
                     <div class="tahun-items">
                         @foreach($tahun_list as $t)
                             @php
-                                $count = App\Models\DokumenAkip::where('tahun', $t)->where('status', 'aktif')->count();
+                                $count = $year_counts[$t] ?? 0;
                             @endphp
                             <a href="{{ route('akip.public') }}?tahun={{ $t }}" class="tahun-item {{ $t == $tahun_aktif ? 'active' : '' }}">
                                 {{ $t }}

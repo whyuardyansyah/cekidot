@@ -1,0 +1,228 @@
+<?php
+
+use App\Models\DokumenAkip;
+use App\Models\DokumenIki;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+
+afterEach(function () {
+    foreach (['akip', 'iki'] as $folder) {
+        $dir = public_path('storage/uploads/'.$folder);
+        if (! is_dir($dir)) {
+            continue;
+        }
+        foreach (glob($dir.'/*_uji_*') ?: [] as $file) {
+            @unlink($file);
+        }
+    }
+});
+
+test('admin akip dapat upload, update file hingga 25mb, dan file lama terhapus', function () {
+    $admin = User::create([
+        'username' => 'akip_admin_test',
+        'nama_admin' => 'Admin AKIP',
+        'password' => 'secret123',
+        'role' => 'super_admin',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin);
+
+    $pdf1 = UploadedFile::fake()->createWithContent('uji_renstra_v1.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n");
+    $this->post(route('admin.akip.store'), [
+        'judul' => 'RENSTRA 2025-2029',
+        'tahun' => 2026,
+        'tipe_konten' => 'file',
+        'file_dokumen' => $pdf1,
+        'deskripsi' => 'Rencana Strategis',
+    ])->assertRedirect(route('admin.akip.index', ['tahun' => 2026]))
+        ->assertSessionHasNoErrors();
+
+    $dok = DokumenAkip::firstOrFail();
+    $oldFile = $dok->file_dokumen;
+    expect($oldFile)->not->toBeEmpty();
+    expect(is_file(public_path('storage/uploads/akip/'.$oldFile)))->toBeTrue();
+
+    // Update judul & ganti file dengan file baru valid
+    $pdf2 = UploadedFile::fake()->createWithContent('uji_renstra_v2.pdf', "%PDF-1.4\n%updated\n");
+    $this->post(route('admin.akip.update'), [
+        'edit_id' => $dok->id,
+        'edit_judul' => 'RENSTRA 2025-2029 Revisi',
+        'edit_tahun' => 2026,
+        'edit_tipe_konten' => 'file',
+        'edit_deskripsi' => 'Rencana Strategis Final',
+        'edit_file' => $pdf2,
+    ])->assertRedirect(route('admin.akip.index', ['tahun' => 2026]))
+        ->assertSessionHasNoErrors();
+
+    $dok->refresh();
+    expect($dok->judul)->toBe('RENSTRA 2025-2029 Revisi');
+    expect($dok->file_dokumen)->not->toBe($oldFile);
+    expect(is_file(public_path('storage/uploads/akip/'.$oldFile)))->toBeFalse();
+    expect(is_file(public_path('storage/uploads/akip/'.$dok->file_dokumen)))->toBeTrue();
+
+    // Batas maksimal 25MB (25600 KB) diterima, >25MB (25601 KB) ditolak
+    $exactly25Mb = UploadedFile::fake()->create('uji_25mb.pdf', 25600, 'application/pdf');
+    $this->post(route('admin.akip.update'), [
+        'edit_id' => $dok->id,
+        'edit_judul' => 'RENSTRA 25MB',
+        'edit_tahun' => 2026,
+        'edit_tipe_konten' => 'file',
+        'edit_file' => $exactly25Mb,
+    ])->assertSessionHasNoErrors();
+
+    $over25Mb = UploadedFile::fake()->create('uji_26mb.pdf', 25601, 'application/pdf');
+    $this->post(route('admin.akip.update'), [
+        'edit_id' => $dok->id,
+        'edit_judul' => 'RENSTRA Terlalu Besar',
+        'edit_tahun' => 2026,
+        'edit_tipe_konten' => 'file',
+        'edit_file' => $over25Mb,
+    ])->assertSessionHasErrors('edit_file');
+
+    // Hapus membersihkan file fisik dan mempertahankan tahun pada redirect
+    $dok->refresh();
+    $latestFile = $dok->file_dokumen;
+    $this->post(route('admin.akip.destroy', ['id' => $dok->id, 'tahun' => 2026]))
+        ->assertRedirect(route('admin.akip.index', ['tahun' => 2026]));
+    expect(is_file(public_path('storage/uploads/akip/'.$latestFile)))->toBeFalse();
+});
+
+test('akip dan iki menolak file pdf palsu berisi tag skrip maupun ekstensi ganda berbahaya', function () {
+    $admin = User::create([
+        'username' => 'sec_akip_iki',
+        'nama_admin' => 'Admin Sec AKIP IKI',
+        'password' => 'secret123',
+        'role' => 'super_admin',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin);
+
+    $disguisedHtml = UploadedFile::fake()->createWithContent('uji_palsu.pdf', '<script>alert(1)</script>');
+    $this->post(route('admin.akip.store'), [
+        'judul' => 'PDF Palsu',
+        'tahun' => 2026,
+        'tipe_konten' => 'file',
+        'file_dokumen' => $disguisedHtml,
+    ])->assertSessionHasErrors('file_dokumen');
+
+    $doubleExt = UploadedFile::fake()->createWithContent('uji_shell.php.pdf', "%PDF-1.4\n");
+    $this->post(route('admin.iki.store'), [
+        'judul' => 'Double Ext',
+        'tahun' => 2026,
+        'divisi' => 'Program',
+        'tipe_konten' => 'file',
+        'file_dokumen' => $doubleExt,
+    ])->assertSessionHasErrors('file_dokumen');
+
+    expect(DokumenAkip::count())->toBe(0);
+    expect(DokumenIki::count())->toBe(0);
+});
+
+test('admin iki dapat update dokumen termasuk kategori, divisi, toggle tipe konten, dan validasi 25mb', function () {
+    $superAdmin = User::create([
+        'username' => 'iki_super_test',
+        'nama_admin' => 'Super Admin IKI',
+        'password' => 'secret123',
+        'role' => 'super_admin',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($superAdmin);
+
+    $docx = UploadedFile::fake()->create('uji_laporan_iki.docx', 512, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    $this->post(route('admin.iki.store'), [
+        'judul' => 'IKI Program Awal',
+        'kategori' => 'Laporan',
+        'tahun' => 2027,
+        'divisi' => 'Program',
+        'tipe_konten' => 'file',
+        'file_dokumen' => $docx,
+    ])->assertRedirect(route('admin.iki.index', ['tahun' => 2027]))
+        ->assertSessionHasNoErrors();
+
+    $iki = DokumenIki::firstOrFail();
+    $uploadedFile = $iki->file_dokumen;
+
+    // Update menjadi Link dan ubah kategori + divisi
+    $this->post(route('admin.iki.update'), [
+        'edit_id' => $iki->id,
+        'edit_judul' => 'IKI Ekraf Link',
+        'edit_kategori' => 'SK',
+        'edit_tahun' => 2027,
+        'edit_divisi' => 'Ekraf',
+        'edit_tipe_konten' => 'link',
+        'edit_link_url' => 'https://drive.google.com/file/d/contoh/view',
+        'edit_deskripsi' => 'Link terbaru',
+    ])->assertRedirect(route('admin.iki.index', ['tahun' => 2027]))
+        ->assertSessionHasNoErrors();
+
+    $iki->refresh();
+    expect($iki->kategori)->toBe('SK');
+    expect($iki->divisi)->toBe('Ekraf');
+    expect($iki->tipe_konten)->toBe('link');
+    expect($iki->file_dokumen)->toBeNull();
+    expect(is_file(public_path('storage/uploads/iki/'.$uploadedFile)))->toBeFalse();
+
+    // Mengubah Link kembali ke File tanpa memilih file harus gagal validasi
+    $this->post(route('admin.iki.update'), [
+        'edit_id' => $iki->id,
+        'edit_judul' => 'IKI Ekraf File',
+        'edit_kategori' => 'SK',
+        'edit_tahun' => 2027,
+        'edit_divisi' => 'Ekraf',
+        'edit_tipe_konten' => 'file',
+    ])->assertSessionHasErrors('edit_file');
+
+    // Toggle status mempertahankan parameter tahun
+    $this->post(route('admin.iki.toggle', ['id' => $iki->id, 'tahun' => 2027]))
+        ->assertRedirect(route('admin.iki.index', ['tahun' => 2027]));
+    expect($iki->fresh()->status)->toBe('nonaktif');
+});
+
+test('tampilan admin akip dan iki memperbaiki layout modal, handler edit, batas 25mb, dan menghapus prefetch berat', function () {
+    $admin = User::create([
+        'username' => 'layout_checker',
+        'nama_admin' => 'Layout Checker',
+        'password' => 'secret123',
+        'role' => 'super_admin',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin);
+
+    $akipRes = $this->get(route('admin.akip.index'));
+    $akipRes->assertOk();
+    $akipRes->assertSee('Maks 25MB');
+    $akipRes->assertDontSee('Maks 50MB');
+    $akipRes->assertSee('setEditTipeKonten', false);
+    $akipRes->assertSee('editFileInput', false);
+    $akipRes->assertSee('editBtnRemoveFile', false);
+    $akipRes->assertSee('document.body.appendChild(modal)', false);
+    $akipRes->assertDontSee('transform: translateY(6px)', false);
+    $akipRes->assertDontSee("addEventListener('pointerenter'", false);
+
+    $ikiRes = $this->get(route('admin.iki.index'));
+    $ikiRes->assertOk();
+    $ikiRes->assertSee('Maks 25MB');
+    $ikiRes->assertDontSee('Maks 50MB');
+    $ikiRes->assertSee('id="edit_kategori"', false);
+    $ikiRes->assertSee('id="edit_divisi"', false);
+    $ikiRes->assertSee('colspan="8"', false);
+    $ikiRes->assertDontSee('colspan="7"', false);
+    $ikiRes->assertSee('setEditTipeKonten', false);
+    $ikiRes->assertSee('document.body.appendChild(modal)', false);
+
+    // Halaman publik AKIP dan IKI tetap merender jumlah dokumen yang tepat
+    DokumenAkip::create([
+        'judul' => 'AKIP Publik',
+        'tipe_konten' => 'link',
+        'link_url' => 'https://example.com/akip',
+        'tahun' => 2026,
+        'urutan' => 1,
+        'status' => 'aktif',
+    ]);
+    $this->get(route('akip.public', ['tahun' => 2026]))->assertOk()->assertSee('AKIP Publik');
+    $this->get(route('iki.public', ['tahun' => 2026]))->assertOk();
+});

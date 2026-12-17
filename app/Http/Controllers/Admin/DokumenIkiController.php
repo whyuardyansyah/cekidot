@@ -2,16 +2,29 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\HandlesDokumenUpload;
 use App\Http\Controllers\Controller;
 use App\Models\DokumenIki;
+use App\Models\SuratMasuk;
+use App\Rules\SafeDocumentFile;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\View\View;
 
 class DokumenIkiController extends Controller
 {
+    use HandlesDokumenUpload;
+
+    /**
+     * @var array<int, int>
+     */
     private array $tahun_list;
 
+    /**
+     * @var array<int, string>
+     */
     private array $divisi_list;
 
     public function __construct()
@@ -24,55 +37,7 @@ class DokumenIkiController extends Controller
     {
         $tahun = (int) request('tahun', date('Y'));
 
-        return in_array($tahun, $this->tahun_list) ? $tahun : $this->tahun_list[0];
-    }
-
-    private const ALLOWED_MIMES = 'pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,gif,webp,zip,rar,txt,csv';
-
-    private function uploadFile($file, string $folder): array
-    {
-        $ext = strtolower((string) $file->getClientOriginalExtension());
-        $stem = preg_replace('/[^a-zA-Z0-9_-]+/', '_', (string) pathinfo(basename((string) $file->getClientOriginalName()), PATHINFO_FILENAME));
-        $stem = trim($stem ?? '', '_') ?: 'dokumen';
-        $name = time().'_'.$stem.($ext !== '' ? '.'.$ext : '');
-        $type = $ext;
-        $size = $file->getSize();
-        $dest = public_path('storage/uploads/'.$folder);
-        if (! is_dir($dest)) {
-            mkdir($dest, 0755, true);
-        }
-        $file->move($dest, $name);
-
-        $storageDest = storage_path('app/public/uploads/'.$folder);
-        if (! is_dir($storageDest)) {
-            @mkdir($storageDest, 0755, true);
-        }
-        $src = $dest.'/'.$name;
-        $dst = $storageDest.'/'.$name;
-        if (is_file($src) && ! is_file($dst)) {
-            @copy($src, $dst);
-        }
-
-        return ['name' => $name, 'type' => $type, 'size' => $size];
-    }
-
-    private function deleteFile(?string $name, string $folder): void
-    {
-        if (! $name) {
-            return;
-        }
-        $safeName = basename($name);
-        if ($safeName === '' || $safeName === '.' || $safeName === '..') {
-            return;
-        }
-        $path1 = public_path('storage/uploads/'.$folder.'/'.$safeName);
-        if (is_file($path1)) {
-            @unlink($path1);
-        }
-        $path2 = storage_path('app/public/uploads/'.$folder.'/'.$safeName);
-        if (is_file($path2)) {
-            @unlink($path2);
-        }
+        return in_array($tahun, $this->tahun_list, true) ? $tahun : $this->tahun_list[0];
     }
 
     private function authorizeOwner(DokumenIki $dokumen): void
@@ -83,25 +48,43 @@ class DokumenIkiController extends Controller
         }
     }
 
-    public function index()
+    private function clearCache(): void
+    {
+        Cache::deleteMultiple(['iki_total', 'home_total_iki', 'dashboard_stats']);
+    }
+
+    public function index(): View
     {
         $user = Auth::user();
         $tahun_aktif = $this->tahunAktif();
-        $kategori_aktif = request('kategori', '');
+        $kategori_aktif = (string) request('kategori', '');
 
         $dokumen = DokumenIki::where('tahun', $tahun_aktif)
             ->when($user->isAdminDivisi(), fn ($q) => $q->where('divisi', $user->divisi))
             ->when($kategori_aktif !== '', fn ($q) => $q->where('kategori', $kategori_aktif))
-            ->orderBy('urutan')->get();
+            ->orderBy('urutan')
+            ->get();
 
-        $kategori_list = DokumenIki::whereNotNull('kategori')->where('kategori', '!=', '')
-            ->orderBy('kategori')->distinct()->pluck('kategori');
+        $year_counts = DokumenIki::where('status', 'aktif')
+            ->when($user->isAdminDivisi(), fn ($q) => $q->where('divisi', $user->divisi))
+            ->selectRaw('tahun, COUNT(*) as total')
+            ->groupBy('tahun')
+            ->pluck('total', 'tahun')
+            ->all();
+
+        $kategori_list = DokumenIki::whereNotNull('kategori')
+            ->where('kategori', '!=', '')
+            ->when($user->isAdminDivisi(), fn ($q) => $q->where('divisi', $user->divisi))
+            ->orderBy('kategori')
+            ->distinct()
+            ->pluck('kategori');
 
         return view('admin.iki', [
             'dokumen' => $dokumen,
             'tahun_aktif' => $tahun_aktif,
             'tahun_list' => $this->tahun_list,
-            'total_baru' => 0,
+            'year_counts' => $year_counts,
+            'total_baru' => SuratMasuk::where('status', 'baru')->count(),
             'divisi_list' => $this->divisi_list,
             'is_admin_divisi' => $user->isAdminDivisi(),
             'kategori_list' => $kategori_list,
@@ -109,15 +92,29 @@ class DokumenIkiController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $request->validate([
             'judul' => 'required|string|max:255',
+            'kategori' => 'nullable|string|max:100',
             'tahun' => 'required|integer|in:'.implode(',', $this->tahun_list),
             'divisi' => 'nullable|string|in:'.implode(',', $this->divisi_list),
             'tipe_konten' => 'required|in:file,link',
-            'file_dokumen' => 'required_if:tipe_konten,file|file|mimes:'.self::ALLOWED_MIMES.'|max:10240',
+            'file_dokumen' => [
+                'required_if:tipe_konten,file',
+                'nullable',
+                'file',
+                'max:'.self::MAX_FILE_KB,
+                new SafeDocumentFile(self::ALLOWED_EXTENSIONS),
+            ],
             'link_url' => 'required_if:tipe_konten,link|nullable|url:http,https',
+            'deskripsi' => 'nullable|string|max:2000',
+        ], [
+            'judul.required' => 'Judul dokumen wajib diisi.',
+            'file_dokumen.required_if' => 'File dokumen wajib dipilih.',
+            'file_dokumen.max' => 'Ukuran file maksimal 25 MB.',
+            'link_url.required_if' => 'URL/Link dokumen wajib diisi.',
+            'link_url.url' => 'URL/Link harus diawali http:// atau https://.',
         ]);
 
         $user = Auth::user();
@@ -141,85 +138,119 @@ class DokumenIkiController extends Controller
             'status' => 'aktif',
         ]);
 
-        Cache::forget('iki_total');
-        Cache::forget('home_total_iki');
-        Cache::forget('dashboard_stats');
+        $this->clearCache();
 
         return redirect()->route('admin.iki.index', ['tahun' => $request->tahun])
             ->with('success', 'Dokumen berhasil ditambahkan!');
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
         $dokumen = DokumenIki::findOrFail($request->edit_id);
         $this->authorizeOwner($dokumen);
 
         $request->validate([
             'edit_judul' => 'required|string|max:255',
+            'edit_kategori' => 'nullable|string|max:100',
             'edit_tahun' => 'required|integer|in:'.implode(',', $this->tahun_list),
+            'edit_divisi' => 'nullable|string|in:'.implode(',', $this->divisi_list),
             'edit_tipe_konten' => 'required|in:file,link',
             'edit_link_url' => 'required_if:edit_tipe_konten,link|nullable|url:http,https',
-            'edit_file' => 'nullable|file|mimes:'.self::ALLOWED_MIMES.'|max:10240',
+            'edit_file' => [
+                'nullable',
+                'file',
+                'max:'.self::MAX_FILE_KB,
+                new SafeDocumentFile(self::ALLOWED_EXTENSIONS),
+            ],
+            'edit_deskripsi' => 'nullable|string|max:2000',
+        ], [
+            'edit_judul.required' => 'Judul dokumen wajib diisi.',
+            'edit_file.max' => 'Ukuran file maksimal 25 MB.',
+            'edit_link_url.required_if' => 'URL/Link dokumen wajib diisi.',
+            'edit_link_url.url' => 'URL/Link harus diawali http:// atau https://.',
         ]);
+
+        if (
+            $request->edit_tipe_konten === 'file'
+            && ! $request->hasFile('edit_file')
+            && empty($dokumen->file_dokumen)
+        ) {
+            return back()->withErrors([
+                'edit_file' => 'Silakan pilih file dokumen karena sebelumnya dokumen bertipe Link.',
+            ])->withInput();
+        }
 
         $user = Auth::user();
         $data = [
             'judul' => $request->edit_judul,
-            'kategori' => $request->edit_kategori,
+            'kategori' => $request->has('edit_kategori') ? $request->edit_kategori : $dokumen->kategori,
             'deskripsi' => $request->edit_deskripsi,
             'tahun' => $request->edit_tahun,
             'tipe_konten' => $request->edit_tipe_konten,
         ];
+
         if ($user->isAdminDivisi()) {
             $data['divisi'] = $user->divisi;
+        } elseif ($request->filled('edit_divisi')) {
+            $data['divisi'] = $request->edit_divisi;
         }
 
         if ($request->edit_tipe_konten === 'link') {
             $this->deleteFile($dokumen->file_dokumen, 'iki');
-            $data += ['link_url' => $request->edit_link_url, 'file_dokumen' => null, 'file_type' => '', 'file_size' => 0];
+            $data += [
+                'link_url' => $request->edit_link_url,
+                'file_dokumen' => null,
+                'file_type' => '',
+                'file_size' => 0,
+            ];
         } else {
             $data['link_url'] = null;
             if ($request->hasFile('edit_file')) {
                 $this->deleteFile($dokumen->file_dokumen, 'iki');
                 $f = $this->uploadFile($request->file('edit_file'), 'iki');
-                $data += ['file_dokumen' => $f['name'], 'file_type' => $f['type'], 'file_size' => $f['size']];
+                $data += [
+                    'file_dokumen' => $f['name'],
+                    'file_type' => $f['type'],
+                    'file_size' => $f['size'],
+                ];
             }
         }
 
         $dokumen->update($data);
-
-        Cache::forget('iki_total');
-        Cache::forget('home_total_iki');
-        Cache::forget('dashboard_stats');
+        $this->clearCache();
 
         return redirect()->route('admin.iki.index', ['tahun' => $request->edit_tahun])
             ->with('success', 'Dokumen berhasil diupdate!');
     }
 
-    public function destroy($id)
+    public function destroy(int|string $id): RedirectResponse
     {
         $dokumen = DokumenIki::findOrFail($id);
         $this->authorizeOwner($dokumen);
+        $tahunRedirect = in_array((int) request('tahun'), $this->tahun_list, true)
+            ? (int) request('tahun')
+            : (int) $dokumen->tahun;
+
         $this->deleteFile($dokumen->file_dokumen, 'iki');
         $dokumen->delete();
+        $this->clearCache();
 
-        Cache::forget('iki_total');
-        Cache::forget('home_total_iki');
-        Cache::forget('dashboard_stats');
-
-        return redirect()->route('admin.iki.index')->with('success', 'Dokumen berhasil dihapus!');
+        return redirect()->route('admin.iki.index', ['tahun' => $tahunRedirect])
+            ->with('success', 'Dokumen berhasil dihapus!');
     }
 
-    public function toggleStatus($id)
+    public function toggleStatus(int|string $id): RedirectResponse
     {
         $dokumen = DokumenIki::findOrFail($id);
         $this->authorizeOwner($dokumen);
+        $tahunRedirect = in_array((int) request('tahun'), $this->tahun_list, true)
+            ? (int) request('tahun')
+            : (int) $dokumen->tahun;
+
         $dokumen->update(['status' => $dokumen->status === 'aktif' ? 'nonaktif' : 'aktif']);
+        $this->clearCache();
 
-        Cache::forget('iki_total');
-        Cache::forget('home_total_iki');
-        Cache::forget('dashboard_stats');
-
-        return redirect()->route('admin.iki.index')->with('success', 'Status dokumen berhasil diubah!');
+        return redirect()->route('admin.iki.index', ['tahun' => $tahunRedirect])
+            ->with('success', 'Status dokumen berhasil diubah!');
     }
 }

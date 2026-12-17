@@ -58,14 +58,12 @@
         display: flex;
         align-items: center;
         gap: 0;
-        margin-bottom: 28px;
-        background: rgba(255,255,255,0.6);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        margin-bottom: 24px;
+        background: rgba(255,255,255,0.92);
         border-radius: 16px;
         padding: 6px;
-        border: 1px solid rgba(255,255,255,0.3);
-        box-shadow: 0 4px 24px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.6);
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 18px rgba(0,0,0,0.04);
         justify-content: center;
         flex-wrap: nowrap;
         position: relative;
@@ -428,6 +426,43 @@
     }
     .file-preview-wrapper .btn-remove-file:hover { background: #b91c1c; }
 
+    .filter-kategori .badge-kategori {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 13px;
+        background: #f1f5f9;
+        color: #475569;
+        text-decoration: none;
+        border: 1px solid #e2e8f0;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .filter-kategori .badge-kategori:hover {
+        background: #e2e8f0;
+        color: #0f3b5e;
+    }
+    .filter-kategori .badge-kategori.active {
+        background: #0f3b5e;
+        color: #fff;
+        border-color: #0f3b5e;
+        font-weight: 600;
+    }
+    .format-hint {
+        display: block;
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 6px;
+    }
+    .format-hint i { color: #0f3b5e; margin-right: 4px; }
+    .btn-upload:disabled,
+    .modal-box .modal-actions .btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+
     .link-input-wrapper { display: none; }
     .link-input-wrapper.show { display: block; }
     .link-input-wrapper input {
@@ -578,29 +613,32 @@
     .modal-overlay {
         display: none;
         position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0,0,0,0.6);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        inset: 0;
+        background: rgba(15,23,42,0.58);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
         z-index: 9999;
         align-items: center;
         justify-content: center;
-        padding: 20px;
+        padding: 16px;
+        overflow-y: auto;
     }
     .modal-overlay.show { display: flex; }
     .modal-box {
         background: #fff;
-        border-radius: 20px;
+        border-radius: 18px;
         max-width: 720px;
         width: 100%;
-        max-height: 92vh;
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
         overflow-y: auto;
-        padding: 32px;
-        box-shadow: 0 30px 80px rgba(0,0,0,0.35);
-        animation: modalIn 0.3s ease-out;
+        margin: auto;
+        padding: 28px;
+        box-shadow: 0 24px 64px rgba(0,0,0,0.32);
+        animation: modalIn 0.22s ease-out;
     }
     @keyframes modalIn {
-        from { opacity: 0; transform: scale(0.95) translateY(20px); }
+        from { opacity: 0; transform: scale(0.97) translateY(10px); }
         to { opacity: 1; transform: scale(1) translateY(0); }
     }
     .modal-box .modal-header {
@@ -632,7 +670,13 @@
     }
     .modal-box .modal-close:hover { color: #dc2626; background: #fef2f2; }
 
-    .modal-box .edit-form .form-group { margin-bottom: 14px; }
+    .modal-box .edit-form .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+    .modal-box .edit-form .form-grid .full-width { grid-column: 1 / -1; }
+    .modal-box .edit-form .form-group { margin-bottom: 0; }
     .modal-box .edit-form .form-group label {
         font-weight: 600;
         font-size: 13px;
@@ -881,8 +925,10 @@
     }
 
     @media (max-width: 992px) {
-        .upload-form .form-grid { grid-template-columns: 1fr; }
-        .upload-form .form-grid .full-width { grid-column: 1; }
+        .upload-form .form-grid,
+        .modal-box .edit-form .form-grid { grid-template-columns: 1fr; }
+        .upload-form .form-grid .full-width,
+        .modal-box .edit-form .form-grid .full-width { grid-column: 1; }
         .modal-box .view-info { grid-template-columns: 1fr; }
     }
     @media (max-width: 768px) {
@@ -944,11 +990,9 @@
     </button>
 
     <div class="tahun-items" id="tahunItems">
-        @foreach(range(2025, 2030) as $t)
+        @foreach($tahun_list as $t)
             @php
-                $count = App\Models\DokumenIki::where('tahun', $t)->where('status', 'aktif')
-                    ->when($is_admin_divisi, fn($q) => $q->where('divisi', auth()->user()->divisi))
-                    ->count();
+                $count = $year_counts[$t] ?? 0;
                 $is_active = $t == $tahun_aktif;
             @endphp
             <a href="{{ route('admin.iki.index', ['tahun' => $t]) }}" class="tahun-item {{ $is_active ? 'active' : '' }}" data-year="{{ $t }}">
@@ -977,9 +1021,9 @@
 <!-- Filter Kategori -->
 <div class="filter-kategori" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
     <span style="font-size:13px;color:#64748b;font-weight:600;"><i class="fas fa-folder"></i> Kategori:</span>
-    <a href="{{ route('admin.iki.index', ['tahun' => $tahun_aktif]) }}" class="badge-kategori {{ $kategori_aktif === '' ? 'active' : '' }}" style="padding:6px 14px;border-radius:20px;font-size:13px;background:#f1f5f9;color:#475569;text-decoration:none;">Semua</a>
+    <a href="{{ route('admin.iki.index', ['tahun' => $tahun_aktif]) }}" class="badge-kategori {{ $kategori_aktif === '' ? 'active' : '' }}">Semua</a>
     @foreach($kategori_list as $k)
-    <a href="{{ route('admin.iki.index', ['tahun' => $tahun_aktif, 'kategori' => $k]) }}" class="badge-kategori {{ $kategori_aktif === $k ? 'active' : '' }}" style="padding:6px 14px;border-radius:20px;font-size:13px;background:#f1f5f9;color:#475569;text-decoration:none;"><i class="fas fa-folder" style="color:#eab308;"></i> {{ $k }}</a>
+    <a href="{{ route('admin.iki.index', ['tahun' => $tahun_aktif, 'kategori' => $k]) }}" class="badge-kategori {{ $kategori_aktif === $k ? 'active' : '' }}"><i class="fas fa-folder" style="color:{{ $kategori_aktif === $k ? '#fde047' : '#eab308' }};"></i> {{ $k }}</a>
     @endforeach
 </div>
 
@@ -1040,12 +1084,12 @@
             </div>
             
             <div class="form-group full-width" id="fileUploadSection">
-                <label>Upload File <span class="required">*</span> <span class="optional">(Maks 50MB)</span></label>
+                <label>Upload File <span class="required">*</span> <span class="optional">(Maks 25MB)</span></label>
                 <div class="file-upload-wrapper">
-                    <input type="file" name="file_dokumen" id="fileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.jpg,.jpeg,.png">
-                    <span class="file-label"><i class="fas fa-cloud-upload-alt"></i> Pilih File (PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ZIP, RAR, 7z, JPG, JPEG, PNG)</span>
+                    <input type="file" name="file_dokumen" id="fileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv">
+                    <span class="file-label"><i class="fas fa-cloud-upload-alt"></i> Pilih File (PDF, Office, Gambar, ZIP/RAR/7z, TXT/CSV)</span>
                 </div>
-                <span class="format-hint"><i class="fas fa-info-circle"></i> Format didukung: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ZIP, RAR, 7z, JPG, JPEG, PNG | Maks 50MB</span>
+                <span class="format-hint"><i class="fas fa-info-circle"></i> Format didukung: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ZIP, RAR, 7z, JPG, JPEG, PNG, GIF, WEBP, TXT, CSV | Maks 25MB</span>
                 <div class="file-preview-wrapper" id="filePreview">
                     <span class="file-icon"><i class="fas fa-file"></i></span>
                     <span class="file-name" id="fileName">nama-file.pdf</span>
@@ -1097,7 +1141,7 @@
         <tbody>
             @if($dokumen->isEmpty())
             <tr>
-                <td colspan="7">
+                <td colspan="8">
                     <div class="empty-state">
                         <i class="fas fa-file-alt"></i>
                         <h3>Belum Ada Dokumen</h3>
@@ -1113,7 +1157,7 @@
                 <td>
                     <div style="font-weight:500;">{{ $d->judul }}</div>
                     @if($d->deskripsi)
-                    <div style="font-size:12px; color:#64748b;">{{ substr($d->deskripsi, 0, 50) }}{{ strlen($d->deskripsi) > 50 ? '...' : '' }}</div>
+                    <div style="font-size:12px; color:#64748b;">{{ \Illuminate\Support\Str::limit($d->deskripsi, 50) }}</div>
                     @endif
                 </td>
                 <td>
@@ -1155,6 +1199,7 @@
                             data-kategori="{{ $d->kategori ?? '' }}"
                             data-deskripsi="{{ $d->deskripsi ?? '' }}"
                             data-tahun="{{ $d->tahun }}"
+                            data-divisi="{{ $d->divisi ?? '' }}"
                             data-tipe="{{ $d->tipe_konten ?? 'file' }}"
                             data-file="{{ $d->file_dokumen ?? '' }}"
                             data-link="{{ $d->link_url ?? '' }}"
@@ -1207,69 +1252,88 @@
             @csrf
             <input type="hidden" name="edit_id" id="edit_id">
             <input type="hidden" name="action" value="edit">
-            
-            <div class="form-group">
-                <label>Judul Dokumen <span class="required">*</span></label>
-                <input type="text" name="edit_judul" id="edit_judul" required>
-            </div>
-            
-            <div class="form-group">
-                <label>Tahun <span class="required">*</span></label>
-                <select name="edit_tahun" id="edit_tahun" required>
-                    @foreach(range(2025, 2030) as $t)
-                    <option value="{{ $t }}">{{ $t }}</option>
-                    @endforeach
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label>Tipe Konten <span class="required">*</span></label>
-                <div class="tipe-konten-toggle" id="editTipeKontenToggle">
-                    <button type="button" class="toggle-btn" data-value="file">
-                        <i class="fas fa-upload"></i> Upload File
-                    </button>
-                    <button type="button" class="toggle-btn" data-value="link">
-                        <i class="fas fa-link"></i> URL/Link
-                    </button>
+
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label>Judul Dokumen <span class="required">*</span></label>
+                    <input type="text" name="edit_judul" id="edit_judul" required>
                 </div>
-                <input type="hidden" name="edit_tipe_konten" id="editTipeKontenInput" value="file">
-            </div>
-            
-            <div class="form-group" id="editFileSection">
-                <label>File Saat Ini</label>
-                <div class="file-info" id="edit_file_info">
-                    <i class="fas fa-file"></i> <span id="edit_file_name">-</span>
+
+                <div class="form-group full-width">
+                    <label>Kategori/Folder <span class="optional">(Opsional)</span></label>
+                    <input type="text" name="edit_kategori" id="edit_kategori" list="kategoriOptions" placeholder="Pilih atau ketik kategori (mis. Laporan, Sertifikat, SK, dll)">
                 </div>
-                <label style="margin-top:8px;">Ganti File <span class="optional">(Kosongkan jika tidak ingin mengganti)</span></label>
-                <div class="file-upload-wrapper">
-                    <input type="file" name="edit_file" id="editFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.jpg,.jpeg,.png">
-                    <span class="file-label"><i class="fas fa-cloud-upload-alt"></i> Pilih File Baru</span>
+
+                <div class="form-group">
+                    <label>Tahun <span class="required">*</span></label>
+                    <select name="edit_tahun" id="edit_tahun" required>
+                        @foreach($tahun_list as $t)
+                        <option value="{{ $t }}">{{ $t }}</option>
+                        @endforeach
+                    </select>
                 </div>
-                <div class="file-preview-wrapper" id="editFilePreview">
-                    <span class="file-icon"><i class="fas fa-file"></i></span>
-                    <span class="file-name" id="editFileName">nama-file.pdf</span>
-                    <span class="file-size" id="editFileSize">(2.4 MB)</span>
-                    <button type="button" class="btn-remove-file" id="editBtnRemoveFile">
-                        <i class="fas fa-times"></i> Hapus
-                    </button>
+
+                @if(! $is_admin_divisi)
+                <div class="form-group">
+                    <label>Divisi <span class="required">*</span></label>
+                    <select name="edit_divisi" id="edit_divisi">
+                        <option value="">-- Pilih Divisi --</option>
+                        @foreach($divisi_list as $div)
+                        <option value="{{ $div }}">{{ $div }}</option>
+                        @endforeach
+                    </select>
                 </div>
-                <span class="format-hint"><i class="fas fa-info-circle"></i> Format: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ZIP, RAR, 7z, JPG, JPEG, PNG | Maks 50MB</span>
+                @endif
+
+                <div class="form-group {{ $is_admin_divisi ? '' : 'full-width' }}">
+                    <label>Tipe Konten <span class="required">*</span></label>
+                    <div class="tipe-konten-toggle" id="editTipeKontenToggle">
+                        <button type="button" class="toggle-btn" data-value="file">
+                            <i class="fas fa-upload"></i> Upload File
+                        </button>
+                        <button type="button" class="toggle-btn" data-value="link">
+                            <i class="fas fa-link"></i> URL/Link
+                        </button>
+                    </div>
+                    <input type="hidden" name="edit_tipe_konten" id="editTipeKontenInput" value="file">
+                </div>
+
+                <div class="form-group full-width" id="editFileSection">
+                    <label>File Saat Ini</label>
+                    <div class="file-info" id="edit_file_info">
+                        <i class="fas fa-file"></i> <span id="edit_file_name">-</span>
+                    </div>
+                    <label style="margin-top:8px;">Ganti File <span class="optional">(Kosongkan jika tidak ingin mengganti • Maks 25MB)</span></label>
+                    <div class="file-upload-wrapper">
+                        <input type="file" name="edit_file" id="editFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv">
+                        <span class="file-label"><i class="fas fa-cloud-upload-alt"></i> Pilih File Baru (Maks 25MB)</span>
+                    </div>
+                    <div class="file-preview-wrapper" id="editFilePreview">
+                        <span class="file-icon"><i class="fas fa-file"></i></span>
+                        <span class="file-name" id="editFileName">nama-file.pdf</span>
+                        <span class="file-size" id="editFileSize">(2.4 MB)</span>
+                        <button type="button" class="btn-remove-file" id="editBtnRemoveFile">
+                            <i class="fas fa-times"></i> Hapus
+                        </button>
+                    </div>
+                    <span class="format-hint"><i class="fas fa-info-circle"></i> Format: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ZIP, RAR, 7z, JPG, JPEG, PNG, GIF, WEBP, TXT, CSV | Maks 25MB</span>
+                </div>
+
+                <div class="form-group full-width link-input-wrapper" id="editLinkSection">
+                    <label>URL/Link Dokumen <span class="required">*</span></label>
+                    <input type="text" name="edit_link_url" id="edit_link_url" placeholder="https://drive.google.com/... atau https://...">
+                    <span class="link-hint"><i class="fas fa-external-link-alt"></i> Masukkan URL lengkap dokumen</span>
+                </div>
+
+                <div class="form-group full-width">
+                    <label>Deskripsi <span class="optional">(Opsional)</span></label>
+                    <textarea name="edit_deskripsi" id="edit_deskripsi" rows="2"></textarea>
+                </div>
             </div>
-            
-            <div class="form-group link-input-wrapper" id="editLinkSection">
-                <label>URL/Link Dokumen <span class="required">*</span></label>
-                <input type="text" name="edit_link_url" id="edit_link_url" placeholder="https://drive.google.com/... atau https://...">
-                <span class="link-hint"><i class="fas fa-external-link-alt"></i> Masukkan URL lengkap dokumen</span>
-            </div>
-            
-            <div class="form-group">
-                <label>Deskripsi <span class="optional">(Opsional)</span></label>
-                <textarea name="edit_deskripsi" id="edit_deskripsi" rows="2"></textarea>
-            </div>
-            
+
             <div class="modal-actions">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('editModal')">Batal</button>
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="btn btn-primary" id="btnEditSubmit"><i class="fas fa-save"></i> Simpan Perubahan</button>
             </div>
         </form>
     </div>
@@ -1349,13 +1413,24 @@
 </div>
 
 <script>
+var MAX_FILE_BYTES = 25 * 1024 * 1024;
+
 function closeModal(id) {
-    document.getElementById(id).classList.remove('show');
-    document.body.style.overflow = 'auto';
+    var modal = document.getElementById(id);
+    if (modal) modal.classList.remove('show');
+    document.body.style.overflow = '';
 }
 
 function openModal(id) {
-    document.getElementById(id).classList.add('show');
+    var modal = document.getElementById(id);
+    if (!modal) return;
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+    modal.classList.add('show');
+    modal.scrollTop = 0;
+    var box = modal.querySelector('.modal-box');
+    if (box) box.scrollTop = 0;
     document.body.style.overflow = 'hidden';
 }
 
@@ -1363,8 +1438,8 @@ document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         document.querySelectorAll('.modal-overlay.show').forEach(function(el) {
             el.classList.remove('show');
-            document.body.style.overflow = 'auto';
         });
+        document.body.style.overflow = '';
     }
 });
 
@@ -1372,7 +1447,7 @@ document.querySelectorAll('.modal-overlay').forEach(function(el) {
     el.addEventListener('click', function(e) {
         if (e.target === this) {
             this.classList.remove('show');
-            document.body.style.overflow = 'auto';
+            document.body.style.overflow = '';
         }
     });
 });
@@ -1383,12 +1458,79 @@ function getFileIcon(ext) {
         'xls': 'fa-file-excel', 'xlsx': 'fa-file-excel',
         'ppt': 'fa-file-powerpoint', 'pptx': 'fa-file-powerpoint',
         'zip': 'fa-file-archive', 'rar': 'fa-file-archive', '7z': 'fa-file-archive',
-        'jpg': 'fa-file-image', 'jpeg': 'fa-file-image', 'png': 'fa-file-image'
+        'jpg': 'fa-file-image', 'jpeg': 'fa-file-image', 'png': 'fa-file-image',
+        'gif': 'fa-file-image', 'webp': 'fa-file-image',
+        'txt': 'fa-file-alt', 'csv': 'fa-file-csv'
     };
     return iconMap[ext] || 'fa-file';
 }
 
-// Tipe Konten Toggle - Upload Form
+function bindFilePreview(inputId, previewId, nameId, sizeId, removeBtnId) {
+    var input = document.getElementById(inputId);
+    var preview = document.getElementById(previewId);
+    var nameEl = document.getElementById(nameId);
+    var sizeEl = document.getElementById(sizeId);
+    var removeBtn = document.getElementById(removeBtnId);
+
+    if (input) {
+        input.addEventListener('change', function() {
+            if (!this.files || !this.files[0]) {
+                preview.classList.remove('show');
+                return;
+            }
+            var file = this.files[0];
+            if (file.size > MAX_FILE_BYTES) {
+                alert('Ukuran file "' + file.name + '" melebihi batas maksimal 25 MB.');
+                this.value = '';
+                preview.classList.remove('show');
+                return;
+            }
+            var size = (file.size / 1024 / 1024).toFixed(2);
+            var ext = file.name.split('.').pop().toLowerCase();
+            var icon = getFileIcon(ext);
+            preview.querySelector('.file-icon i').className = 'fas ' + icon;
+            nameEl.textContent = file.name;
+            sizeEl.textContent = '(' + size + ' MB)';
+            preview.classList.add('show');
+        });
+    }
+
+    if (removeBtn) {
+        removeBtn.addEventListener('click', function() {
+            if (input) input.value = '';
+            preview.classList.remove('show');
+            nameEl.textContent = '';
+            sizeEl.textContent = '';
+        });
+    }
+}
+
+function setEditTipeKonten(value) {
+    var editToggle = document.querySelectorAll('#editTipeKontenToggle .toggle-btn');
+    editToggle.forEach(function(b) {
+        b.classList.toggle('active', b.dataset.value === value);
+    });
+    document.getElementById('editTipeKontenInput').value = value;
+
+    var editFileSection = document.getElementById('editFileSection');
+    var editLinkSection = document.getElementById('editLinkSection');
+    var editFileInput = document.getElementById('editFileInput');
+    var editLinkInput = document.getElementById('edit_link_url');
+
+    if (value === 'file') {
+        editFileSection.style.display = 'block';
+        editLinkSection.classList.remove('show');
+        editFileInput.required = false;
+        editLinkInput.required = false;
+    } else {
+        editFileSection.style.display = 'none';
+        editLinkSection.classList.add('show');
+        editFileInput.required = false;
+        editLinkInput.required = true;
+    }
+}
+
+// Tipe Konten Toggle & File Preview (Upload + Edit)
 document.addEventListener('DOMContentLoaded', function() {
     var toggleButtons = document.querySelectorAll('#tipeKontenToggle .toggle-btn');
     var tipeKontenInput = document.getElementById('tipeKontenInput');
@@ -1396,13 +1538,13 @@ document.addEventListener('DOMContentLoaded', function() {
     var linkSection = document.getElementById('linkInputSection');
     var fileInput = document.getElementById('fileInput');
     var linkInput = document.getElementById('linkUrlInput');
-    
+
     function setTipeKonten(value) {
         toggleButtons.forEach(function(btn) {
             btn.classList.toggle('active', btn.dataset.value === value);
         });
         tipeKontenInput.value = value;
-        
+
         if (value === 'file') {
             fileSection.style.display = 'block';
             linkSection.classList.remove('show');
@@ -1418,46 +1560,55 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('filePreview').classList.remove('show');
         }
     }
-    
+
     toggleButtons.forEach(function(btn) {
         btn.addEventListener('click', function() {
             setTipeKonten(this.dataset.value);
         });
     });
-    
     setTipeKonten('file');
-});
 
-// File Upload Preview
-document.addEventListener('DOMContentLoaded', function() {
-    var fileInput = document.getElementById('fileInput');
-    var filePreview = document.getElementById('filePreview');
-    var fileName = document.getElementById('fileName');
-    var fileSize = document.getElementById('fileSize');
-    var btnRemoveFile = document.getElementById('btnRemoveFile');
+    document.querySelectorAll('#editTipeKontenToggle .toggle-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            setEditTipeKonten(this.dataset.value);
+        });
+    });
 
-    if (fileInput) {
-        fileInput.addEventListener('change', function() {
-            if (this.files && this.files[0]) {
-                var file = this.files[0];
-                var size = (file.size / 1024 / 1024).toFixed(2);
-                var ext = file.name.split('.').pop().toLowerCase();
-                var icon = getFileIcon(ext);
-                
-                document.querySelector('#filePreview .file-icon i').className = 'fas ' + icon;
-                fileName.textContent = file.name;
-                fileSize.textContent = '(' + size + ' MB)';
-                filePreview.classList.add('show');
+    bindFilePreview('fileInput', 'filePreview', 'fileName', 'fileSize', 'btnRemoveFile');
+    bindFilePreview('editFileInput', 'editFilePreview', 'editFileName', 'editFileSize', 'editBtnRemoveFile');
+
+    var uploadForm = document.getElementById('uploadForm');
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', function(e) {
+            var f = fileInput && fileInput.files && fileInput.files[0];
+            if (f && f.size > MAX_FILE_BYTES) {
+                e.preventDefault();
+                alert('Ukuran file maksimal 25 MB.');
+                return;
+            }
+            var btn = document.getElementById('btnUpload');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengunggah...';
             }
         });
     }
 
-    if (btnRemoveFile) {
-        btnRemoveFile.addEventListener('click', function() {
-            fileInput.value = '';
-            filePreview.classList.remove('show');
-            fileName.textContent = '';
-            fileSize.textContent = '';
+    var editForm = document.getElementById('editForm');
+    if (editForm) {
+        editForm.addEventListener('submit', function(e) {
+            var editFileInput = document.getElementById('editFileInput');
+            var f = editFileInput && editFileInput.files && editFileInput.files[0];
+            if (f && f.size > MAX_FILE_BYTES) {
+                e.preventDefault();
+                alert('Ukuran file maksimal 25 MB.');
+                return;
+            }
+            var btn = document.getElementById('btnEditSubmit');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+            }
         });
     }
 });
@@ -1469,6 +1620,7 @@ function openEditModal(btn) {
     var kategori = btn.dataset.kategori || '';
     var deskripsi = btn.dataset.deskripsi || '';
     var tahun = btn.dataset.tahun || '';
+    var divisi = btn.dataset.divisi || '';
     var tipe_konten = btn.dataset.tipe || 'file';
     var file_dokumen = btn.dataset.file || '';
     var link_url = btn.dataset.link || '';
@@ -1477,38 +1629,18 @@ function openEditModal(btn) {
     document.getElementById('edit_judul').value = judul;
     var katEl = document.getElementById('edit_kategori');
     if (katEl) katEl.value = kategori;
+    var divEl = document.getElementById('edit_divisi');
+    if (divEl) divEl.value = divisi;
     document.getElementById('edit_deskripsi').value = deskripsi;
     document.getElementById('edit_tahun').value = tahun;
     document.getElementById('edit_file_name').textContent = file_dokumen || 'Tidak ada file';
     document.getElementById('edit_link_url').value = link_url;
-    
-    var tipe = tipe_konten;
-    var editToggle = document.querySelectorAll('#editTipeKontenToggle .toggle-btn');
-    editToggle.forEach(function(b) {
-        b.classList.toggle('active', b.dataset.value === tipe);
-    });
-    document.getElementById('editTipeKontenInput').value = tipe;
-    
-    var editFileSection = document.getElementById('editFileSection');
-    var editLinkSection = document.getElementById('editLinkSection');
-    var editFileInput = document.getElementById('editFileInput');
-    var editLinkInput = document.getElementById('edit_link_url');
-    
-    if (tipe === 'file') {
-        editFileSection.style.display = 'block';
-        editLinkSection.classList.remove('show');
-        editFileInput.required = false;
-        editLinkInput.required = false;
-    } else {
-        editFileSection.style.display = 'none';
-        editLinkSection.classList.add('show');
-        editFileInput.required = false;
-        editLinkInput.required = true;
-    }
-    
+
+    setEditTipeKonten(tipe_konten);
+
     document.getElementById('editFilePreview').classList.remove('show');
     document.getElementById('editFileInput').value = '';
-    
+
     openModal('editModal');
 }
 
@@ -1694,19 +1826,7 @@ function changeYear(year) {
     var minYear = 2025;
     var maxYear = 2030;
     if (year < minYear || year > maxYear) return;
-    
-    var items = document.querySelectorAll('.tahun-item');
-    items.forEach(function(item) {
-        item.style.transition = 'all 0.3s ease';
-        if (parseInt(item.dataset.year) !== year) {
-            item.style.opacity = '0.4';
-            item.style.transform = 'scale(0.95)';
-        }
-    });
-    
-    setTimeout(function() {
-        window.location.href = '{{ route('admin.iki.index') }}?tahun=' + year;
-    }, 250);
+    window.location.href = '{{ route('admin.iki.index') }}?tahun=' + year;
 }
 
 // Highlight active year
