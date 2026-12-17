@@ -186,285 +186,401 @@
         }
     }
 
-    .layanan-section {
-        padding: 80px 0 90px;
+    /* ===== LAYANAN PORTAL — EDITORIAL INSTITUTIONAL LEDGER ===== */
+    .services-section {
         position: relative;
-        min-height: 100vh;
+        padding: 58px 0 70px;
+        background-color: #f4f7fb;
+        background-image:
+            radial-gradient(ellipse 70% 50% at 10% 0%, rgba(15, 59, 94, 0.045), transparent 65%),
+            radial-gradient(ellipse 60% 45% at 92% 95%, rgba(234, 179, 8, 0.055), transparent 60%),
+            radial-gradient(circle, rgba(15, 59, 94, 0.05) 0.9px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 24px 24px;
+        border-top: 1px solid #dbe2ea;
+    }
+    .home-shell {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 0 24px;
+    }
+
+    .home-reveal {
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .js-ready .home-reveal {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    .js-ready .home-reveal.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .services-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 30px;
+        padding-left: 16px;
+        border-left: 4px solid #eab308;
+    }
+    .services-header h2 {
+        font-size: clamp(24px, 2.8vw, 31px);
+        font-weight: 800;
+        color: #0f3b5e;
+        letter-spacing: -0.025em;
+        line-height: 1.18;
+        margin: 0 0 6px;
+    }
+    .services-header p {
+        font-size: 14.5px;
+        color: #475569;
+        margin: 0;
+        max-width: 660px;
+        line-height: 1.58;
+    }
+    .services-agency-note {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #0f3b5e;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        padding: 7px 14px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+    .services-agency-note i { color: #ca8a04; }
+
+    /* Baris 1: 2 Panel Utama Asimetris */
+    .services-featured-row {
+        display: grid;
+        grid-template-columns: 1.18fr 1fr;
+        gap: 18px;
+        margin-bottom: 18px;
+    }
+    .svc-feature {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 28px 30px;
+        border-radius: 14px;
+        text-decoration: none;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 0.28s ease,
+                    border-color 0.24s ease;
+    }
+    .svc-feature:hover {
+        transform: translateY(-4px);
+    }
+    .svc-feature-light {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-top: 4px solid #0f3b5e;
+        color: #1e293b;
+        box-shadow: 0 4px 16px rgba(15, 59, 94, 0.04);
+    }
+    .svc-feature-light:hover {
+        border-color: #0f3b5e;
+        box-shadow: 0 14px 32px rgba(15, 59, 94, 0.10);
+    }
+    .svc-feature-navy {
+        background: linear-gradient(150deg, #0f3b5e 0%, #09253d 100%);
+        border: 1px solid #0f3b5e;
+        color: #ffffff;
+        box-shadow: 0 10px 26px rgba(15, 59, 94, 0.18);
+    }
+    .svc-feature-navy::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #eab308 0%, #fde047 60%, transparent 100%);
+    }
+    .svc-feature-navy:hover {
+        box-shadow: 0 16px 36px rgba(15, 59, 94, 0.28);
+    }
+
+    .svc-feature-top {
         display: flex;
         align-items: center;
-        background: linear-gradient(160deg, #eef2f7 0%, #dce3ed 30%, #e8edf5 60%, #d5dee8 100%);
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
     }
-    .layanan-section::after {
-        content: '';
-        position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-        background-image: 
-            radial-gradient(circle at 10% 20%, rgba(15,59,94,0.06) 0%, transparent 40%),
-            radial-gradient(circle at 90% 80%, rgba(234,179,8,0.08) 0%, transparent 35%),
-            radial-gradient(circle at 50% 50%, rgba(15,59,94,0.03) 0%, transparent 50%),
-            repeating-linear-gradient(45deg, transparent, transparent 30px, rgba(15,59,94,0.035) 30px, rgba(15,59,94,0.035) 31px),
-            repeating-linear-gradient(-45deg, transparent, transparent 30px, rgba(234,179,8,0.025) 30px, rgba(234,179,8,0.025) 31px);
-        background-size: auto, auto, auto, 60px 60px, 60px 60px;
-        pointer-events: none; z-index: 0;
+    .svc-icon-box {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.24s ease;
     }
-    .layanan-section::before {
-        content: '';
-        position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(255,255,255,0.15);
-        backdrop-filter: blur(1px);
-        -webkit-backdrop-filter: blur(1px);
-        z-index: 0;
+    .svc-feature:hover .svc-icon-box,
+    .svc-ledger-item:hover .svc-icon-soft {
+        transform: translateY(-2px) scale(1.06);
     }
-    .layanan-section .container { position: relative; z-index: 1; width: 100%; }
-    .section-header { text-align: center; margin-bottom: 50px; position: relative; }
-    .section-header .header-line {
-        width: 80px; height: 4px;
-        background: linear-gradient(90deg, #eab308, #f59e0b);
-        border-radius: 4px; margin: 0 auto 18px; position: relative;
+    .svc-icon-navy {
+        background: #eef4f8;
+        color: #0f3b5e;
+        border: 1px solid #cbd5e1;
     }
-    .section-header .header-line::after {
-        content: '';
-        position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
-        width: 20px; height: 10px; background: rgba(234,179,8,0.2);
-        border-radius: 50%; filter: blur(6px);
+    .svc-feature-light:hover .svc-icon-navy {
+        background: #0f3b5e;
+        color: #eab308;
+        border-color: #0f3b5e;
     }
-    .section-header .header-icon {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 70px; height: 70px;
-        background: linear-gradient(135deg, #0f3b5e, #1a5a7a);
-        border-radius: 50%; margin-bottom: 12px;
-        box-shadow: 0 8px 30px rgba(15,59,94,0.2);
+    .svc-icon-gold {
+        background: #eab308;
+        color: #0a2a44;
+    }
+    .svc-feature-navy:hover .svc-icon-gold {
+        background: #fde047;
+    }
+
+    .svc-scope-chip {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 11px;
+        border-radius: 7px;
+    }
+    .svc-scope-chip.light {
+        background: #f1f5f9;
+        color: #1e293b;
+        border: 1px solid #e2e8f0;
+    }
+    .svc-scope-chip.dark {
+        background: rgba(255, 255, 255, 0.12);
+        color: #fef08a;
+        border: 1px solid rgba(254, 240, 138, 0.28);
+    }
+
+    .svc-feature h3 {
+        font-size: 20.5px;
+        font-weight: 800;
+        margin: 0 0 8px;
+        letter-spacing: -0.015em;
+    }
+    .svc-feature-light h3 { color: #0f3b5e; }
+    .svc-feature-navy h3 { color: #ffffff; }
+    .svc-feature p {
+        font-size: 14px;
+        line-height: 1.62;
+        margin: 0 0 20px;
+    }
+    .svc-feature-light p { color: #475569; }
+    .svc-feature-navy p { color: #e2e8f0; }
+
+    .svc-action-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 13.5px;
+        font-weight: 700;
+        padding: 10px 18px;
+        border-radius: 8px;
+        width: fit-content;
+        transition: background-color 0.22s ease, transform 0.22s ease;
+    }
+    .svc-action-pill i {
+        font-size: 12px;
+        transition: transform 0.22s ease;
+    }
+    .svc-feature:hover .svc-action-pill i {
+        transform: translateX(3px);
+    }
+    .svc-action-pill.navy {
+        background: #0f3b5e;
+        color: #ffffff;
+    }
+    .svc-feature-light:hover .svc-action-pill.navy {
+        background: #0a2a44;
+    }
+    .svc-action-pill.gold {
+        background: #eab308;
+        color: #0a2a44;
+    }
+    .svc-feature-navy:hover .svc-action-pill.gold {
+        background: #fde047;
+    }
+
+    /* Baris 2: 4-Column Architectural Ledger Directory */
+    .services-ledger-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #ffffff;
+        box-shadow: 0 4px 18px rgba(15, 59, 94, 0.04);
+    }
+    .svc-ledger-item {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 24px 22px 22px;
+        text-decoration: none;
+        color: inherit;
+        border-right: 1px solid #e2e8f0;
         position: relative;
+        transition: background-color 0.22s ease;
     }
-    .section-header .header-icon i { font-size: 30px; color: #eab308; }
-    .section-header .header-icon::after {
+    .svc-ledger-item:last-child { border-right: none; }
+    .svc-ledger-item::after {
         content: '';
-        position: absolute; top: -4px; left: -4px; right: -4px; bottom: -4px;
-        border-radius: 50%; border: 2px solid rgba(234,179,8,0.15);
-        animation: pulse-ring 2s ease-in-out infinite;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3.5px;
+        background: #eab308;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    @keyframes pulse-ring {
-        0% { transform: scale(1); opacity: 1; }
-        50% { transform: scale(1.08); opacity: 0.5; }
-        100% { transform: scale(1); opacity: 1; }
+    .svc-ledger-item:hover {
+        background: #f8fafc;
     }
-    .section-header h2 { font-size: 36px; font-weight: 800; color: #0f3b5e; letter-spacing: -0.5px; margin-bottom: 4px; }
-    .section-header h2 span { color: #eab308; }
-    .section-header .subtitle { font-size: 16px; color: #64748b; font-weight: 400; letter-spacing: 0.3px; }
+    .svc-ledger-item:hover::after,
+    .svc-ledger-item:focus-visible::after {
+        transform: scaleX(1);
+    }
 
-    .layanan-grid {
-        display: grid; grid-template-columns: repeat(3, 1fr);
-        gap: 24px; max-width: 1100px; margin: 0 auto;
+    .svc-ledger-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 16px;
     }
-    .layanan-card {
-        background: rgba(255,255,255,0.88);
-        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-        border-radius: 16px; padding: 30px 24px 24px;
-        text-align: center;
-        box-shadow: 0 4px 25px rgba(0,0,0,0.06);
-        border: 1px solid rgba(255,255,255,0.6);
-        transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
-        cursor: pointer; position: relative; overflow: hidden;
-        display: flex; flex-direction: column; align-items: center;
-        min-height: 260px;
+    .svc-icon-soft {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: #eef4f8;
+        color: #0f3b5e;
+        border: 1px solid #dbe2ea;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, color 0.22s ease;
     }
-    .layanan-card::after {
-        content: '';
-        position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
-        background: radial-gradient(circle at center, rgba(234,179,8,0.08), transparent 60%);
-        opacity: 0; transition: opacity 0.6s ease; pointer-events: none;
+    .svc-ledger-item:hover .svc-icon-soft {
+        background: #0f3b5e;
+        color: #eab308;
+        border-color: #0f3b5e;
     }
-    .layanan-card:hover::after { opacity: 1; }
-    .layanan-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 12px 45px rgba(15,59,94,0.12);
-        border-color: rgba(15,59,94,0.15);
-        background: rgba(255,255,255,0.95);
+    .svc-period-tag {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #334155;
+        background: #f1f5f9;
+        padding: 3px 9px;
+        border-radius: 6px;
     }
-    .layanan-card .layanan-icon {
-        width: 64px; height: 64px; border-radius: 50%;
-        background: linear-gradient(135deg, #0f3b5e, #1a5a7a);
-        display: flex; align-items: center; justify-content: center;
-        margin: 0 auto 14px; font-size: 26px; color: #fff;
-        transition: all 0.4s ease; flex-shrink: 0;
-        box-shadow: 0 4px 15px rgba(15,59,94,0.15);
+    .svc-ledger-item h3 {
+        font-size: 17px;
+        font-weight: 800;
+        color: #0f3b5e;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
     }
-    .layanan-card:hover .layanan-icon {
-        background: #eab308; transform: scale(1.05) rotate(-5deg);
-        box-shadow: 0 6px 25px rgba(234,179,8,0.3);
+    .svc-ledger-sub {
+        font-size: 12px;
+        font-weight: 700;
+        color: #854d0e;
+        background: #fef9c3;
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 5px;
+        margin-bottom: 11px;
     }
-    .layanan-card h3 { font-size: 17px; font-weight: 700; color: #0f3b5e; margin-bottom: 2px; }
-    .layanan-card .layanan-sub { font-size: 11px; color: #94a3b8; font-weight: 500; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
-    .layanan-card .layanan-desc { font-size: 13px; color: #64748b; line-height: 1.5; margin-bottom: 16px; flex: 1; }
-    .btn-layanan {
-        display: inline-flex; align-items: center; gap: 6px;
-        padding: 8px 22px; background: #0f3b5e; color: #fff;
-        border-radius: 8px; font-weight: 600; font-size: 13px;
-        text-decoration: none; transition: all 0.3s; margin-top: auto;
+    .svc-ledger-item p {
+        font-size: 13.5px;
+        color: #475569;
+        line-height: 1.56;
+        margin: 0 0 18px;
+        flex: 1;
     }
-    .btn-layanan:hover { background: #eab308; color: #0f3b5e; transform: scale(1.02); }
+    .svc-ledger-cta {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #0f3b5e;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .svc-ledger-cta i {
+        font-size: 12px;
+        transition: transform 0.22s ease;
+    }
+    .svc-ledger-item:hover .svc-ledger-cta i {
+        transform: translateX(4px);
+    }
 
-    @media (max-width: 992px) {
-        .layanan-section { padding: 60px 0 70px; min-height: auto; }
-        .section-header h2 { font-size: 30px; }
-        .layanan-grid { grid-template-columns: repeat(2, 1fr); gap: 18px; padding: 0 16px; }
-        .layanan-card { min-height: 230px; padding: 24px 18px 20px; }
+    .home-shell a:focus-visible {
+        outline: 2px solid #0f3b5e;
+        outline-offset: 2px;
     }
+    .svc-feature-navy:focus-visible {
+        outline-color: #eab308;
+    }
+
+    @media (max-width: 1024px) {
+        .services-featured-row { grid-template-columns: 1fr; }
+        .services-ledger-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .svc-ledger-item:nth-child(2) { border-right: none; }
+        .svc-ledger-item:nth-child(1),
+        .svc-ledger-item:nth-child(2) { border-bottom: 1px solid #e2e8f0; }
+    }
+
     @media (max-width: 768px) {
         .slider-btn { padding: 12px 16px; font-size: 16px; }
         .slider-btn.prev { left: 12px; }
         .slider-btn.next { right: 12px; }
         .slider-dots .dot { width: 10px; height: 10px; }
         .slider-dots { bottom: 20px; gap: 8px; }
-        .layanan-section { padding: 50px 0 60px; min-height: auto; }
-        .section-header { margin-bottom: 36px; }
-        .section-header .header-icon { width: 56px; height: 56px; }
-        .section-header .header-icon i { font-size: 24px; }
-        .section-header h2 { font-size: 26px; }
-        .section-header .subtitle { font-size: 14px; }
-        .layanan-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 0 12px; }
-        .layanan-card { min-height: 200px; padding: 20px 14px 16px; }
-        .layanan-card .layanan-icon { width: 52px; height: 52px; font-size: 20px; margin-bottom: 10px; }
-        .layanan-card h3 { font-size: 15px; }
-        .layanan-card .layanan-desc { font-size: 12px; min-height: 30px; margin-bottom: 12px; }
-        .btn-layanan { font-size: 12px; padding: 6px 16px; }
+        .services-section { padding: 42px 0 54px; }
     }
-    @media (max-width: 480px) {
+
+    @media (max-width: 640px) {
+        .home-shell { padding: 0 16px; }
         .slider-btn { padding: 8px 12px; font-size: 14px; }
         .slider-dots .dot { width: 8px; height: 8px; }
         .slider-dots { bottom: 15px; gap: 6px; }
-        .layanan-section { padding: 40px 0 50px; min-height: auto; }
-        .section-header { margin-bottom: 28px; }
-        .section-header .header-icon { width: 48px; height: 48px; }
-        .section-header .header-icon i { font-size: 20px; }
-        .section-header .header-line { width: 60px; height: 3px; }
-        .section-header h2 { font-size: 22px; }
-        .section-header .subtitle { font-size: 13px; }
-        .layanan-grid { grid-template-columns: 1fr; gap: 12px; padding: 0 4px; }
-        .layanan-card { min-height: auto; padding: 20px 16px; border-radius: 14px; }
-        .layanan-card .layanan-icon { width: 48px; height: 48px; font-size: 20px; margin-bottom: 10px; }
-        .layanan-card h3 { font-size: 16px; }
-        .layanan-card .layanan-sub { font-size: 10px; margin-bottom: 6px; }
-        .layanan-card .layanan-desc { font-size: 12.5px; min-height: auto; margin-bottom: 14px; }
-        .btn-layanan { font-size: 12px; padding: 7px 18px; gap: 6px; }
-        .dokumen-section .container, .stats-section .container { padding: 0 14px; }
+        .services-ledger-grid { grid-template-columns: 1fr; }
+        .svc-ledger-item { border-right: none; border-bottom: 1px solid #e2e8f0; }
+        .svc-ledger-item:last-child { border-bottom: none; }
+        .svc-feature { padding: 22px 20px; }
     }
 
-    /* ===== DOKUMEN TERBARU ===== */
-    .dokumen-section {
-        padding: 60px 0 70px;
-        background-color: transparent;
-        background-image:
-            linear-gradient(180deg, rgba(238, 242, 247, 0.88) 0%, rgba(220, 227, 237, 0.88) 100%),
-            radial-gradient(circle, rgba(15, 59, 94, 0.065) 1px, transparent 1px);
-        background-size: 100% 100%, 24px 24px;
-    }
-    .dokumen-section .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-    .dokumen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-    .dokumen-card {
-        background: #fff;
-        border-radius: 16px;
-        border: 1px solid #e2e8f0;
-        overflow: hidden;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-    }
-    .dokumen-card-header {
-        padding: 16px 20px;
-        display: flex; align-items: center; gap: 12px;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    .dokumen-card-header .dh-icon {
-        width: 40px; height: 40px; border-radius: 10px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 18px; flex-shrink: 0;
-    }
-    .dokumen-card-header .dh-icon.iki { background: #dbeafe; color: #1d4ed8; }
-    .dokumen-card-header .dh-icon.akip { background: #d1fae5; color: #065f46; }
-    .dokumen-card-header h3 { font-size: 15px; font-weight: 700; color: #0f3b5e; margin: 0; }
-    .dokumen-card-header .dh-sub { font-size: 12px; color: #94a3b8; }
-    .dokumen-list { list-style: none; padding: 0; margin: 0; }
-    .dokumen-list li {
-        display: flex; align-items: center; gap: 12px;
-        padding: 12px 20px; border-bottom: 1px solid #f8fafc;
-        font-size: 13px; transition: background 0.15s;
-    }
-    .dokumen-list li:last-child { border-bottom: none; }
-    .dokumen-list li:hover { background: #f8fafc; }
-    .dokumen-list li .dl-icon { color: #94a3b8; flex-shrink: 0; }
-    .dokumen-list li .dl-info { flex: 1; }
-    .dokumen-list li .dl-info .dl-title { font-weight: 600; color: #1e293b; }
-    .dokumen-list li .dl-info .dl-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-    .dokumen-list li .dl-folder { font-size: 11px; background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
-    .dokumen-empty { padding: 30px 20px; text-align: center; color: #94a3b8; font-size: 13px; }
-    @media (max-width: 768px) { .dokumen-grid { grid-template-columns: 1fr; } }
-
-    .stats-section {
-        padding: 70px 0 20px;
-        background-color: transparent;
-        background-image:
-            linear-gradient(180deg, rgba(220, 227, 237, 0.88) 0%, rgba(238, 242, 247, 0.88) 100%),
-            repeating-linear-gradient(45deg, transparent 0 30px, rgba(15, 59, 94, 0.025) 30px 31px),
-            radial-gradient(circle, rgba(15, 59, 94, 0.06) 1px, transparent 1px);
-        background-size: 100% 100%, 60px 60px, 24px 24px;
-        position: relative;
-    }
-    .stats-section .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-    .stats-header { text-align: center; margin-bottom: 40px; }
-    .stats-header h2 { font-size: 28px; color: #0f3b5e; margin-bottom: 8px; font-weight: 800; }
-    .stats-header h2 span { color: #eab308; }
-    .stats-header .stats-sub { color: #64748b; font-size: 14px; }
-    .dev-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 20px;
-    }
-    .dev-item {
-        background: linear-gradient(160deg, #ffffff 0%, #f4f7fb 100%);
-        border-radius: 18px;
-        padding: 30px 20px 24px;
-        text-align: center;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 6px 24px rgba(15,59,94,0.07);
-        transition: transform 0.3s, box-shadow 0.3s;
-    }
-    .dev-item:hover { transform: translateY(-5px); box-shadow: 0 12px 36px rgba(15,59,94,0.13); }
-    .dev-item .dev-icon {
-        width: 66px; height: 66px;
-        margin: 0 auto 16px;
-        border-radius: 22px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 26px;
-        color: #ffffff;
-        background: linear-gradient(135deg, #0f3b5e, #1a5a7a);
-        box-shadow: 0 6px 18px rgba(15,59,94,0.25);
-        transform: rotate(-4deg);
-    }
-    .dev-item:nth-child(2) .dev-icon { background: linear-gradient(135deg, #1a7a8a, #26a0b5); }
-    .dev-item:nth-child(3) .dev-icon { background: linear-gradient(135deg, #b48b08, #eab308); }
-    .dev-item:nth-child(4) .dev-icon { background: linear-gradient(135deg, #2f7d4f, #3fa66a); }
-    .dev-item .dev-value {
-        font-size: 34px;
-        font-weight: 900;
-        color: #0f3b5e;
-        line-height: 1.1;
-        font-variant-numeric: tabular-nums;
-    }
-    .dev-item .dev-label {
-        margin-top: 8px;
-        color: #64748b;
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-    }
-    @media (max-width: 768px) {
-        .dev-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-        .dev-item { padding: 22px 14px 18px; }
-        .dev-item .dev-value { font-size: 26px; }
-    }
-    @media (max-width: 480px) {
-        .stats-section { padding: 40px 0 10px; }
-        .stats-header h2 { font-size: 22px; }
-        .dev-item .dev-icon { width: 52px; height: 52px; font-size: 20px; border-radius: 16px; }
+    @media (prefers-reduced-motion: reduce) {
+        .home-reveal,
+        .svc-feature,
+        .svc-icon-box,
+        .svc-icon-soft,
+        .svc-ledger-item::after,
+        .svc-action-pill i,
+        .svc-ledger-cta i {
+            transition: none !important;
+            transform: none !important;
+            opacity: 1 !important;
+        }
     }
 </style>
 @endsection
@@ -509,98 +625,104 @@
     @endif
 </section>
 
-<!-- STATISTIK PERKEMBANGAN -->
-<section class="stats-section">
-    <div class="container">
-        <div class="stats-header">
-            <h2>Perkembangan <span>Kinerja</span> Dinas Pariwisata</h2>
-            <div class="stats-sub">Pantau perkembangan dan capaian kinerja secara transparan</div>
-        </div>
-        <div class="dev-grid">
-            <div class="dev-item">
-                <div class="dev-icon"><i class="fas fa-envelope-open-text"></i></div>
-                <div class="dev-value">{{ number_format($total_surat) }}</div>
-                <div class="dev-label">Surat Masuk</div>
+<!-- LAYANAN PUBLIK & MONITORING KINERJA -->
+<section class="services-section" id="homeServices">
+    <div class="home-shell">
+        <div class="services-header home-reveal">
+            <div>
+                <h2>Layanan Publik &amp; Monitoring Kinerja</h2>
+                <p>Akses langsung layanan persuratan resmi, indikator kinerja dinas, serta dokumen akuntabilitas kinerja Provinsi Sulawesi Tengah.</p>
             </div>
-            <div class="dev-item">
-                <div class="dev-icon"><i class="fas fa-clipboard-check"></i></div>
-                <div class="dev-value">{{ number_format($total_akip) }}</div>
-                <div class="dev-label">Dokumen AKIP</div>
-            </div>
-            <div class="dev-item">
-                <div class="dev-icon"><i class="fas fa-user-check"></i></div>
-                <div class="dev-value">{{ number_format($total_iki) }}</div>
-                <div class="dev-label">Dokumen IKI</div>
-            </div>
-            <div class="dev-item">
-                <div class="dev-icon"><i class="fas fa-chart-pie"></i></div>
-                <div class="dev-value">{{ number_format($total_monev) }}</div>
-                <div class="dev-label">Monev Bulanan</div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- LAYANAN -->
-<section class="layanan-section">
-    <div class="container">
-        <div class="section-header">
-            <div class="header-icon">
-                <i class="fas fa-th-large"></i>
-            </div>
-            <div class="header-line"></div>
-            <h2>Layanan <span>Kami</span></h2>
-            <p class="subtitle">Akses cepat berbagai layanan informasi dan monitoring kinerja</p>
+            <span class="services-agency-note">
+                <i class="fas fa-landmark" aria-hidden="true"></i>
+                Dinas Pariwisata Prov. Sulawesi Tengah
+            </span>
         </div>
 
-        <div class="layanan-grid">
-            <div class="layanan-card" onclick="window.location.href='{{ route('surat.create') }}'">
-                <div class="layanan-icon"><i class="fas fa-envelope"></i></div>
-                <h3>Persuratan WFH</h3>
-                <p class="layanan-sub">Work From Home</p>
-                <p class="layanan-desc">Kirim surat dan masukan secara digital</p>
-                <a href="{{ route('surat.create') }}" class="btn-layanan"><i class="fas fa-paper-plane"></i> Kirim</a>
-            </div>
+        <div class="services-featured-row">
+            <a href="{{ route('iku.public', [], false) }}" class="svc-feature svc-feature-light home-reveal">
+                <div>
+                    <div class="svc-feature-top">
+                        <span class="svc-icon-box svc-icon-navy"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
+                        <span class="svc-scope-chip light">Makan Minum, Wisatawan, Ekraf</span>
+                    </div>
+                    <h3>Indikator Kinerja Utama (IKU)</h3>
+                    <p>Pantau rasio PDRB penyediaan akomodasi makan minum, pergerakan wisatawan per kabupaten/kota, dan kontribusi ekonomi kreatif daerah.</p>
+                </div>
+                <span class="svc-action-pill navy">
+                    <span>Lihat Data IKU</span>
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </span>
+            </a>
 
-            <div class="layanan-card" onclick="window.location.href='{{ route('iku.public') }}'">
-                <div class="layanan-icon"><i class="fas fa-chart-line"></i></div>
-                <h3>IKU</h3>
-                <p class="layanan-sub">Indikator Kinerja Utama</p>
-                <p class="layanan-desc">Monitoring capaian kinerja utama dinas</p>
-                <a href="{{ route('iku.public') }}" class="btn-layanan"><i class="fas fa-eye"></i> Lihat</a>
-            </div>
+            <a href="{{ route('surat.create', [], false) }}" class="svc-feature svc-feature-navy home-reveal">
+                <div>
+                    <div class="svc-feature-top">
+                        <span class="svc-icon-box svc-icon-gold"><i class="fas fa-paper-plane" aria-hidden="true"></i></span>
+                        <span class="svc-scope-chip dark">Layanan Tamu &amp; Instansi</span>
+                    </div>
+                    <h3>Persuratan Digital</h3>
+                    <p>Kirim surat resmi, permohonan informasi, atau lampiran berkas secara daring langsung ke Dinas Pariwisata Provinsi Sulawesi Tengah.</p>
+                </div>
+                <span class="svc-action-pill gold">
+                    <span>Kirim Surat</span>
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </span>
+            </a>
+        </div>
 
-            <div class="layanan-card" onclick="window.location.href='{{ route('akip.public') }}'">
-                <div class="layanan-icon"><i class="fas fa-clipboard-check"></i></div>
-                <h3>AKIP</h3>
-                <p class="layanan-sub">Akuntabilitas Kinerja</p>
-                <p class="layanan-desc">Laporan akuntabilitas kinerja instansi</p>
-                <a href="{{ route('akip.public') }}" class="btn-layanan"><i class="fas fa-eye"></i> Lihat</a>
-            </div>
+        <div class="services-ledger-grid home-reveal">
+            <a href="{{ route('akip.public', [], false) }}" class="svc-ledger-item">
+                <div>
+                    <div class="svc-ledger-head">
+                        <span class="svc-icon-soft"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
+                        <span class="svc-period-tag">Dokumen Tahunan</span>
+                    </div>
+                    <h3>AKIP</h3>
+                    <span class="svc-ledger-sub">Akuntabilitas Kinerja</span>
+                    <p>Laporan dan dokumen akuntabilitas kinerja instansi pemerintah per tahun.</p>
+                </div>
+                <span class="svc-ledger-cta">Lihat <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+            </a>
 
-            <div class="layanan-card" onclick="window.location.href='{{ route('iki.public') }}'">
-                <div class="layanan-icon"><i class="fas fa-user-check"></i></div>
-                <h3>IKI</h3>
-                <p class="layanan-sub">Indikator Kinerja Individu</p>
-                <p class="layanan-desc">Penilaian kinerja pegawai individu</p>
-                <a href="{{ route('iki.public') }}" class="btn-layanan"><i class="fas fa-eye"></i> Lihat</a>
-            </div>
+            <a href="{{ route('iki.public', [], false) }}" class="svc-ledger-item">
+                <div>
+                    <div class="svc-ledger-head">
+                        <span class="svc-icon-soft"><i class="fas fa-user-check" aria-hidden="true"></i></span>
+                        <span class="svc-period-tag">Dokumen Tahunan</span>
+                    </div>
+                    <h3>IKI</h3>
+                    <span class="svc-ledger-sub">Kinerja Individu</span>
+                    <p>Penilaian dan indikator kinerja pegawai individu per bidang dan tahun.</p>
+                </div>
+                <span class="svc-ledger-cta">Lihat <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+            </a>
 
-            <div class="layanan-card" onclick="window.location.href='{{ route('capaian.public') }}'">
-                <div class="layanan-icon"><i class="fas fa-flag-checkered"></i></div>
-                <h3>Capaian Program</h3>
-                <p class="layanan-sub">Evaluasi Program</p>
-                <p class="layanan-desc">Laporan capaian kinerja program dinas</p>
-                <a href="{{ route('capaian.public') }}" class="btn-layanan"><i class="fas fa-eye"></i> Lihat</a>
-            </div>
+            <a href="{{ route('capaian.public', [], false) }}" class="svc-ledger-item">
+                <div>
+                    <div class="svc-ledger-head">
+                        <span class="svc-icon-soft"><i class="fas fa-flag-checkered" aria-hidden="true"></i></span>
+                        <span class="svc-period-tag">Evaluasi Program</span>
+                    </div>
+                    <h3>Capaian Program</h3>
+                    <span class="svc-ledger-sub">Realisasi Target</span>
+                    <p>Laporan capaian target, sasaran, dan indikator program strategis dinas.</p>
+                </div>
+                <span class="svc-ledger-cta">Lihat <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+            </a>
 
-            <div class="layanan-card" onclick="window.location.href='{{ route('monev.public') }}'">
-                <div class="layanan-icon"><i class="fas fa-chart-pie"></i></div>
-                <h3>Monev</h3>
-                <p class="layanan-sub">Monitoring & Evaluasi</p>
-                <p class="layanan-desc">Monitoring dan evaluasi kinerja program</p>
-                <a href="{{ route('monev.public') }}" class="btn-layanan"><i class="fas fa-eye"></i> Lihat</a>
-            </div>
+            <a href="{{ route('monev.public', [], false) }}" class="svc-ledger-item">
+                <div>
+                    <div class="svc-ledger-head">
+                        <span class="svc-icon-soft"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>
+                        <span class="svc-period-tag">Bulanan &amp; Akumulasi</span>
+                    </div>
+                    <h3>Monev</h3>
+                    <span class="svc-ledger-sub">Monitoring &amp; Evaluasi</span>
+                    <p>Pemantauan realisasi kinerja fisik dan serapan keuangan rencana aksi.</p>
+                </div>
+                <span class="svc-ledger-cta">Lihat <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+            </a>
         </div>
     </div>
 </section>
@@ -624,141 +746,159 @@ document.addEventListener('DOMContentLoaded', function() {
     var isPaused = false;
     var isTransitioning = false;
 
-    if (totalSlides === 0) return;
-
-    function resetProgressBar() {
-        if (progressFill) {
-            progressFill.style.width = '0%';
-        }
-        cycleStart = performance.now();
-    }
-
-    function tickProgress(now) {
-        if (totalSlides <= 1) return;
-        if (document.hidden || isPaused) {
-            cycleStart = now - ((parseFloat(progressFill ? progressFill.style.width : '0') || 0) / 100) * intervalTime;
-        } else {
-            var elapsed = now - cycleStart;
-            var pct = Math.min(100, (elapsed / intervalTime) * 100);
+    if (totalSlides > 0) {
+        function resetProgressBar() {
             if (progressFill) {
-                progressFill.style.width = pct + '%';
+                progressFill.style.width = '0%';
             }
-            if (elapsed >= intervalTime) {
+            cycleStart = performance.now();
+        }
+
+        function tickProgress(now) {
+            if (totalSlides <= 1) return;
+            if (document.hidden || isPaused) {
+                cycleStart = now - ((parseFloat(progressFill ? progressFill.style.width : '0') || 0) / 100) * intervalTime;
+            } else {
+                var elapsed = now - cycleStart;
+                var pct = Math.min(100, (elapsed / intervalTime) * 100);
+                if (progressFill) {
+                    progressFill.style.width = pct + '%';
+                }
+                if (elapsed >= intervalTime) {
+                    nextSlide();
+                }
+            }
+            progressRaf = window.requestAnimationFrame(tickProgress);
+        }
+
+        function goToSlide(index, direction) {
+            if (!slides[index] || index === currentIndex || isTransitioning) return;
+            isTransitioning = true;
+
+            var outgoing = slides[currentIndex];
+            var incoming = slides[index];
+            var dir = direction || (index > currentIndex ? 'next' : 'prev');
+            var fromHeight = outgoing.getBoundingClientRect().height;
+
+            if (sliderContainer && fromHeight > 0) {
+                sliderContainer.style.height = fromHeight + 'px';
+            }
+
+            slides.forEach(function(slide) {
+                slide.classList.remove('is-leaving', 'is-leaving-next', 'is-leaving-prev', 'is-entering-next', 'is-entering-prev');
+            });
+
+            incoming.classList.add(dir === 'prev' ? 'is-entering-prev' : 'is-entering-next');
+            void incoming.offsetWidth;
+
+            outgoing.classList.remove('active');
+            outgoing.classList.add('is-leaving', dir === 'prev' ? 'is-leaving-prev' : 'is-leaving-next');
+
+            incoming.classList.add('active');
+            incoming.classList.remove('is-entering-next', 'is-entering-prev');
+
+            if (sliderContainer && fromHeight > 0) {
+                var targetHeight = incoming.getBoundingClientRect().height;
+                if (targetHeight > 0) {
+                    sliderContainer.style.height = targetHeight + 'px';
+                }
+            }
+
+            dots.forEach(function(dot) {
+                dot.classList.remove('active');
+            });
+            if (dots[index]) {
+                dots[index].classList.add('active');
+            }
+
+            currentIndex = index;
+            resetProgressBar();
+
+            if (animTimer) clearTimeout(animTimer);
+            animTimer = setTimeout(function() {
+                outgoing.classList.remove('is-leaving', 'is-leaving-next', 'is-leaving-prev');
+                if (sliderContainer) {
+                    sliderContainer.style.height = '';
+                }
+                isTransitioning = false;
+            }, 760);
+        }
+
+        function nextSlide() {
+            var nextIndex = (currentIndex + 1) % totalSlides;
+            goToSlide(nextIndex, 'next');
+        }
+
+        function prevSlide() {
+            var prevIndex = (currentIndex - 1 + totalSlides) % totalSlides;
+            goToSlide(prevIndex, 'prev');
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', function() {
                 nextSlide();
-            }
-        }
-        progressRaf = window.requestAnimationFrame(tickProgress);
-    }
-
-    function goToSlide(index, direction) {
-        if (!slides[index] || index === currentIndex || isTransitioning) return;
-        isTransitioning = true;
-
-        var outgoing = slides[currentIndex];
-        var incoming = slides[index];
-        var dir = direction || (index > currentIndex ? 'next' : 'prev');
-        var fromHeight = outgoing.getBoundingClientRect().height;
-
-        if (sliderContainer && fromHeight > 0) {
-            sliderContainer.style.height = fromHeight + 'px';
+            });
         }
 
-        slides.forEach(function(slide) {
-            slide.classList.remove('is-leaving', 'is-leaving-next', 'is-leaving-prev', 'is-entering-next', 'is-entering-prev');
-        });
-
-        incoming.classList.add(dir === 'prev' ? 'is-entering-prev' : 'is-entering-next');
-        void incoming.offsetWidth;
-
-        outgoing.classList.remove('active');
-        outgoing.classList.add('is-leaving', dir === 'prev' ? 'is-leaving-prev' : 'is-leaving-next');
-
-        incoming.classList.add('active');
-        incoming.classList.remove('is-entering-next', 'is-entering-prev');
-
-        if (sliderContainer && fromHeight > 0) {
-            var targetHeight = incoming.getBoundingClientRect().height;
-            if (targetHeight > 0) {
-                sliderContainer.style.height = targetHeight + 'px';
-            }
+        if (prevBtn) {
+            prevBtn.addEventListener('click', function() {
+                prevSlide();
+            });
         }
 
-        dots.forEach(function(dot) {
-            dot.classList.remove('active');
+        dots.forEach(function(dot, index) {
+            dot.addEventListener('click', function() {
+                var dir = index > currentIndex ? 'next' : 'prev';
+                goToSlide(index, dir);
+            });
         });
-        if (dots[index]) {
-            dots[index].classList.add('active');
+
+        if (sliderSection && totalSlides > 1) {
+            sliderSection.addEventListener('mouseenter', function() {
+                isPaused = true;
+            });
+            sliderSection.addEventListener('mouseleave', function() {
+                isPaused = false;
+            });
         }
 
-        currentIndex = index;
-        resetProgressBar();
+        var sliderContainer = document.getElementById('sliderContainer');
+        var touchStartX = null;
+        if (sliderContainer) {
+            sliderContainer.addEventListener('touchstart', function(e) {
+                touchStartX = e.touches[0].clientX;
+            }, { passive: true });
+            sliderContainer.addEventListener('touchend', function(e) {
+                if (touchStartX === null) return;
+                var diff = e.changedTouches[0].clientX - touchStartX;
+                touchStartX = null;
+                if (Math.abs(diff) < 40) return;
+                if (diff < 0) nextSlide(); else prevSlide();
+            }, { passive: true });
+        }
 
-        if (animTimer) clearTimeout(animTimer);
-        animTimer = setTimeout(function() {
-            outgoing.classList.remove('is-leaving', 'is-leaving-next', 'is-leaving-prev');
-            if (sliderContainer) {
-                sliderContainer.style.height = '';
-            }
-            isTransitioning = false;
-        }, 760);
+        if (totalSlides > 1) {
+            resetProgressBar();
+            progressRaf = window.requestAnimationFrame(tickProgress);
+        }
     }
 
-    function nextSlide() {
-        var nextIndex = (currentIndex + 1) % totalSlides;
-        goToSlide(nextIndex, 'next');
-    }
+    // Animasi scroll-reveal halus (menghormati prefers-reduced-motion)
+    var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReduced && 'IntersectionObserver' in window) {
+        document.documentElement.classList.add('js-ready');
+        var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.05 });
 
-    function prevSlide() {
-        var prevIndex = (currentIndex - 1 + totalSlides) % totalSlides;
-        goToSlide(prevIndex, 'prev');
-    }
-
-    if (nextBtn) {
-        nextBtn.addEventListener('click', function() {
-            nextSlide();
+        document.querySelectorAll('.home-reveal').forEach(function(el) {
+            observer.observe(el);
         });
-    }
-
-    if (prevBtn) {
-        prevBtn.addEventListener('click', function() {
-            prevSlide();
-        });
-    }
-
-    dots.forEach(function(dot, index) {
-        dot.addEventListener('click', function() {
-            var dir = index > currentIndex ? 'next' : 'prev';
-            goToSlide(index, dir);
-        });
-    });
-
-    if (sliderSection && totalSlides > 1) {
-        sliderSection.addEventListener('mouseenter', function() {
-            isPaused = true;
-        });
-        sliderSection.addEventListener('mouseleave', function() {
-            isPaused = false;
-        });
-    }
-
-    var sliderContainer = document.getElementById('sliderContainer');
-    var touchStartX = null;
-    if (sliderContainer) {
-        sliderContainer.addEventListener('touchstart', function(e) {
-            touchStartX = e.touches[0].clientX;
-        }, { passive: true });
-        sliderContainer.addEventListener('touchend', function(e) {
-            if (touchStartX === null) return;
-            var diff = e.changedTouches[0].clientX - touchStartX;
-            touchStartX = null;
-            if (Math.abs(diff) < 40) return;
-            if (diff < 0) nextSlide(); else prevSlide();
-        }, { passive: true });
-    }
-
-    if (totalSlides > 1) {
-        resetProgressBar();
-        progressRaf = window.requestAnimationFrame(tickProgress);
     }
 });
 </script>

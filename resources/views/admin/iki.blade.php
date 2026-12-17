@@ -1029,7 +1029,7 @@
 
 <!-- Upload Form -->
 <div class="upload-form">
-    <form method="post" enctype="multipart/form-data" id="uploadForm" action="{{ route('admin.iki.store') }}">
+    <form method="post" enctype="multipart/form-data" id="uploadForm" action="{{ route('admin.iki.store', [], false) }}">
         @csrf
         <input type="hidden" name="action" value="upload">
         
@@ -1219,7 +1219,7 @@
                             title="Lihat Dokumen">
                             <i class="fas fa-eye"></i>
                         </button>
-                        <form method="POST" action="{{ route('admin.iki.toggle', $d->id) }}?tahun={{ $tahun_aktif }}" style="display:inline;margin:0;">
+                        <form method="POST" action="{{ route('admin.iki.toggle', $d->id, false) }}?tahun={{ $tahun_aktif }}" style="display:inline;margin:0;">
                             @csrf
                             <button type="submit" class="btn-action btn-toggle {{ $d->status ?? 'aktif' }}" title="{{ ($d->status ?? 'aktif') == 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}">
                                 <i class="fas {{ ($d->status ?? 'aktif') == 'aktif' ? 'fa-eye-slash' : 'fa-eye' }}"></i>
@@ -1248,7 +1248,7 @@
             <h3><i class="fas fa-pen"></i> Edit Dokumen</h3>
             <button class="modal-close" onclick="closeModal('editModal')">&times;</button>
         </div>
-        <form method="post" enctype="multipart/form-data" class="edit-form" id="editForm" action="{{ route('admin.iki.update') }}">
+        <form method="post" enctype="multipart/form-data" class="edit-form" id="editForm" action="{{ route('admin.iki.update', [], false) }}">
             @csrf
             <input type="hidden" name="edit_id" id="edit_id">
             <input type="hidden" name="action" value="edit">
@@ -1817,7 +1817,7 @@ function openDeleteModal(btn) {
     var id = btn.dataset.id;
     var judul = btn.dataset.judul || '';
     document.getElementById('deleteMessage').textContent = 'Apakah Anda yakin ingin menghapus dokumen "' + judul + '"? Tindakan ini tidak dapat dibatalkan.';
-    document.getElementById('deleteConfirmForm').action = '{{ url('admin/iki/delete') }}/' + encodeURIComponent(id) + '?tahun={{ $tahun_aktif }}';
+    document.getElementById('deleteConfirmForm').action = '/admin/iki/delete/' + encodeURIComponent(id) + '?tahun={{ $tahun_aktif }}';
     openModal('deleteModal');
 }
 

@@ -2,25 +2,18 @@
 <form method="GET" action="{{ $route_name }}" style="margin-bottom:20px">
     <input type="hidden" name="tahun" value="{{ $tahun_aktif }}">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari dokumen atau nama anggota..." style="flex:1 1 200px;min-width:0;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit">
-        <select name="bulan" style="flex:1 1 130px;min-width:0;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit">
-            <option value="">Semua Bulan</option>
-            @foreach(['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] as $i => $bln)
-            <option value="{{ $i+1 }}" {{ ($bulan ?? '') == $i+1 ? 'selected' : '' }}>{{ $bln }}</option>
-            @endforeach
-        </select>
-        <input type="date" name="tanggal" value="{{ $tgl ?? '' }}" style="flex:1 1 140px;min-width:0;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit">
+        <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari judul atau deskripsi dokumen..." style="flex:1 1 220px;min-width:0;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit">
         <button type="submit" style="padding:9px 20px;background:#0f3b5e;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit">
             <i class="fas fa-search"></i> Cari
         </button>
-        @if(($search ?? '') || ($bulan ?? '') || ($tgl ?? ''))
+        @if(($search ?? '') !== '')
         <a href="{{ $route_name }}?tahun={{ $tahun_aktif }}" style="padding:9px 16px;background:#f1f5f9;color:#64748b;border-radius:8px;font-size:14px;text-decoration:none">Reset</a>
         @endif
     </div>
 </form>
 
 {{-- Section Upload Anggota --}}
-@if(isset($uploads_anggota) && ($uploads_anggota->count() > 0 || ($search ?? '') || ($bulan ?? '') || ($tgl ?? '')))
+@if(isset($uploads_anggota) && ($uploads_anggota->count() > 0 || ($search ?? '') !== ''))
 <div style="margin-top:32px">
     <h3 style="font-size:17px;font-weight:700;color:#0f3b5e;margin-bottom:16px;display:flex;align-items:center;gap:8px">
         <i class="fas fa-users" style="color:#eab308"></i> Dokumen Upload Anggota

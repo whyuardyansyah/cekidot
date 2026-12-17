@@ -83,7 +83,9 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
 
     // Dokumen AKIP
     Route::get('/akip', [DokumenAkipController::class, 'index'])->name('admin.akip.index');
+    Route::get('/akip/upload', fn () => redirect(route('admin.akip.index', [], false)));
     Route::post('/akip/upload', [DokumenAkipController::class, 'store'])->name('admin.akip.store');
+    Route::get('/akip/edit', fn () => redirect(route('admin.akip.index', [], false)));
     Route::post('/akip/edit', [DokumenAkipController::class, 'update'])->name('admin.akip.update');
     Route::post('/akip/delete/{id}', [DokumenAkipController::class, 'destroy'])->name('admin.akip.destroy');
     Route::post('/akip/toggle/{id}', [DokumenAkipController::class, 'toggleStatus'])->name('admin.akip.toggle');
@@ -118,7 +120,9 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
 Route::prefix('admin')->middleware(['role:super_admin,admin_divisi,admin_bidang'])->group(function () {
     // Dokumen IKI
     Route::get('/iki', [DokumenIkiController::class, 'index'])->name('admin.iki.index');
+    Route::get('/iki/upload', fn () => redirect(route('admin.iki.index', [], false)));
     Route::post('/iki/upload', [DokumenIkiController::class, 'store'])->name('admin.iki.store');
+    Route::get('/iki/edit', fn () => redirect(route('admin.iki.index', [], false)));
     Route::post('/iki/edit', [DokumenIkiController::class, 'update'])->name('admin.iki.update');
     Route::post('/iki/delete/{id}', [DokumenIkiController::class, 'destroy'])->name('admin.iki.destroy');
     Route::post('/iki/toggle/{id}', [DokumenIkiController::class, 'toggleStatus'])->name('admin.iki.toggle');

@@ -100,7 +100,7 @@ class DokumenAkipController extends Controller
 
         $this->clearCache();
 
-        return redirect()->route('admin.akip.index', ['tahun' => $request->tahun])
+        return redirect(route('admin.akip.index', ['tahun' => $request->tahun], false))
             ->with('success', 'Dokumen berhasil ditambahkan!');
     }
 
@@ -168,7 +168,7 @@ class DokumenAkipController extends Controller
         $dokumen->update($data);
         $this->clearCache();
 
-        return redirect()->route('admin.akip.index', ['tahun' => $request->edit_tahun])
+        return redirect(route('admin.akip.index', ['tahun' => $request->edit_tahun], false))
             ->with('success', 'Dokumen berhasil diupdate!');
     }
 
@@ -183,7 +183,7 @@ class DokumenAkipController extends Controller
         $dokumen->delete();
         $this->clearCache();
 
-        return redirect()->route('admin.akip.index', ['tahun' => $tahunRedirect])
+        return redirect(route('admin.akip.index', ['tahun' => $tahunRedirect], false))
             ->with('success', 'Dokumen berhasil dihapus!');
     }
 
@@ -197,7 +197,7 @@ class DokumenAkipController extends Controller
         $dokumen->update(['status' => $dokumen->status === 'aktif' ? 'nonaktif' : 'aktif']);
         $this->clearCache();
 
-        return redirect()->route('admin.akip.index', ['tahun' => $tahunRedirect])
+        return redirect(route('admin.akip.index', ['tahun' => $tahunRedirect], false))
             ->with('success', 'Status dokumen berhasil diubah!');
     }
 }

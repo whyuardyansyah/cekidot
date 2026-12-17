@@ -140,7 +140,7 @@ class DokumenIkiController extends Controller
 
         $this->clearCache();
 
-        return redirect()->route('admin.iki.index', ['tahun' => $request->tahun])
+        return redirect(route('admin.iki.index', ['tahun' => $request->tahun], false))
             ->with('success', 'Dokumen berhasil ditambahkan!');
     }
 
@@ -219,7 +219,7 @@ class DokumenIkiController extends Controller
         $dokumen->update($data);
         $this->clearCache();
 
-        return redirect()->route('admin.iki.index', ['tahun' => $request->edit_tahun])
+        return redirect(route('admin.iki.index', ['tahun' => $request->edit_tahun], false))
             ->with('success', 'Dokumen berhasil diupdate!');
     }
 
@@ -235,7 +235,7 @@ class DokumenIkiController extends Controller
         $dokumen->delete();
         $this->clearCache();
 
-        return redirect()->route('admin.iki.index', ['tahun' => $tahunRedirect])
+        return redirect(route('admin.iki.index', ['tahun' => $tahunRedirect], false))
             ->with('success', 'Dokumen berhasil dihapus!');
     }
 
@@ -250,7 +250,7 @@ class DokumenIkiController extends Controller
         $dokumen->update(['status' => $dokumen->status === 'aktif' ? 'nonaktif' : 'aktif']);
         $this->clearCache();
 
-        return redirect()->route('admin.iki.index', ['tahun' => $tahunRedirect])
+        return redirect(route('admin.iki.index', ['tahun' => $tahunRedirect], false))
             ->with('success', 'Status dokumen berhasil diubah!');
     }
 }

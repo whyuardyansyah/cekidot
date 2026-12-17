@@ -141,7 +141,7 @@
 
         {{-- Lower Colophon --}}
         <div class="footer-colophon">
-            <p class="footer-copy">&copy; {{ date('Y') }} CEKIDOT - Dinas Pariwisata Provinsi Sulawesi Tengah</p>
+            <p class="footer-copy">&copy; 2027 CEKIDOT - Dinas Pariwisata Provinsi Sulawesi Tengah</p>
             <div class="footer-colophon-right">
                 <p class="footer-credit">Dibangun dengan <i class="fas fa-heart" aria-hidden="true"></i> untuk Sulawesi Tengah</p>
                 <button type="button"

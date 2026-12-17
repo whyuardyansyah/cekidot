@@ -201,6 +201,8 @@ test('tampilan admin akip dan iki memperbaiki layout modal, handler edit, batas 
     $akipRes->assertSee('editBtnRemoveFile', false);
     $akipRes->assertSee('document.body.appendChild(modal)', false);
     $akipRes->assertDontSee('transform: translateY(6px)', false);
+    $akipRes->assertSee('action="/admin/akip/upload"', false);
+    $akipRes->assertSee('action="/admin/akip/edit"', false);
     $akipRes->assertDontSee("addEventListener('pointerenter'", false);
 
     $ikiRes = $this->get(route('admin.iki.index'));
@@ -213,8 +215,18 @@ test('tampilan admin akip dan iki memperbaiki layout modal, handler edit, batas 
     $ikiRes->assertDontSee('colspan="7"', false);
     $ikiRes->assertSee('setEditTipeKonten', false);
     $ikiRes->assertSee('document.body.appendChild(modal)', false);
+    $ikiRes->assertSee('action="/admin/iki/upload"', false);
+    $ikiRes->assertSee('action="/admin/iki/edit"', false);
 
-    // Halaman publik AKIP dan IKI tetap merender jumlah dokumen yang tepat
+    // GET pada URL form edit/upload tidak memicu 405 dan diarahkan kembali ke halaman utama AKIP/IKI
+    $this->get('/admin/akip/edit')->assertRedirect(route('admin.akip.index'));
+    $this->get('/admin/akip/upload')->assertRedirect(route('admin.akip.index'));
+    $this->get('/admin/iki/edit')->assertRedirect(route('admin.iki.index'));
+    $this->get('/admin/iki/upload')->assertRedirect(route('admin.iki.index'));
+    $this->get('/admin/akip/delete/1')->assertStatus(405);
+    $this->get('/admin/iki/delete/1')->assertStatus(405);
+
+    // Halaman publik AKIP dan IKI tetap merender jumlah dokumen yang tepat tanpa filter bulan/tanggal
     DokumenAkip::create([
         'judul' => 'AKIP Publik',
         'tipe_konten' => 'link',
@@ -223,6 +235,23 @@ test('tampilan admin akip dan iki memperbaiki layout modal, handler edit, batas 
         'urutan' => 1,
         'status' => 'aktif',
     ]);
-    $this->get(route('akip.public', ['tahun' => 2026]))->assertOk()->assertSee('AKIP Publik');
-    $this->get(route('iki.public', ['tahun' => 2026]))->assertOk();
+    $akipPublic = $this->get(route('akip.public', ['tahun' => 2026]));
+    $akipPublic->assertOk()
+        ->assertSee('AKIP Publik')
+        ->assertDontSee('name="bulan"', false)
+        ->assertDontSee('Semua Bulan')
+        ->assertDontSee('name="tanggal"', false);
+
+    $ikiPublic = $this->get(route('iki.public', ['tahun' => 2026]));
+    $ikiPublic->assertOk()
+        ->assertDontSee('name="bulan"', false)
+        ->assertDontSee('Semua Bulan')
+        ->assertDontSee('name="tanggal"', false);
+
+    $this->get(route('akip.public', ['tahun' => 2026, 'search' => 'AKIP Publik']))
+        ->assertOk()
+        ->assertSee('AKIP Publik');
+    $this->get(route('akip.public', ['tahun' => 2026, 'search' => 'TidakAda']))
+        ->assertOk()
+        ->assertDontSee('AKIP Publik');
 });
