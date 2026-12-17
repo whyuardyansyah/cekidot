@@ -22,16 +22,9 @@ class SafeDocumentFile implements ValidationRule
         }
 
         $originalName = (string) $value->getClientOriginalName();
-        $ext = strtolower((string) $value->getClientOriginalExtension());
-
-        if ($ext === '' || ! in_array($ext, $this->allowedExtensions, true)) {
-            $fail('Format file harus salah satu dari: '.strtoupper(implode(', ', $this->allowedExtensions)).'.');
-
-            return;
-        }
-
-        if (preg_match('/\.(php[0-9]?|phtml|phar|cgi|pl|py|rb|sh|bash|exe|bat|cmd|js|mjs|html?|xhtml|svgz?|htaccess)\./i', $originalName) === 1) {
-            $fail('Nama file mengandung ekstensi ganda yang tidak diizinkan.');
+        $nameError = self::validateFilename($originalName, $this->allowedExtensions);
+        if ($nameError !== null) {
+            $fail($nameError);
 
             return;
         }
@@ -41,36 +34,85 @@ class SafeDocumentFile implements ValidationRule
             return;
         }
 
+        $fileError = self::validateStoredFile($realPath, $originalName, $this->allowedExtensions, checkFilename: false);
+        if ($fileError !== null) {
+            $fail($fileError);
+        }
+    }
+
+    /**
+     * Validasi nama dan ekstensi file sebelum atau sesudah diunggah.
+     *
+     * @param  array<int, string>  $allowedExtensions
+     */
+    public static function validateFilename(string $originalName, array $allowedExtensions): ?string
+    {
+        $ext = strtolower((string) pathinfo(basename($originalName), PATHINFO_EXTENSION));
+
+        if ($ext === '' || ! in_array($ext, $allowedExtensions, true)) {
+            return 'Format file harus salah satu dari: '.strtoupper(implode(', ', $allowedExtensions)).'.';
+        }
+
+        if (preg_match('/\.(php[0-9]?|phtml|phar|cgi|pl|py|rb|sh|bash|exe|bat|cmd|js|mjs|html?|xhtml|svgz?|htaccess)\./i', $originalName) === 1) {
+            return 'Nama file mengandung ekstensi ganda yang tidak diizinkan.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Validasi file yang sudah tersimpan di disk tanpa bergantung pada ekstensi php_fileinfo.
+     *
+     * @param  array<int, string>  $allowedExtensions
+     */
+    public static function validateStoredFile(
+        string $realPath,
+        string $originalName,
+        array $allowedExtensions,
+        bool $checkFilename = true
+    ): ?string {
+        if ($checkFilename) {
+            $nameError = self::validateFilename($originalName, $allowedExtensions);
+            if ($nameError !== null) {
+                return $nameError;
+            }
+        }
+
+        if (! is_file($realPath)) {
+            return 'File tidak valid atau tidak ditemukan.';
+        }
+
         $size = @filesize($realPath);
         if (! is_int($size) || $size <= 0) {
             // File kosong (termasuk dummy test UploadedFile::fake()->create()) tetap lolos validasi ekstensi
-            return;
+            return null;
         }
 
         $handle = @fopen($realPath, 'rb');
         if ($handle === false) {
-            return;
+            return null;
         }
 
         $header = (string) @fread($handle, 1024);
         @fclose($handle);
 
         if ($header === '') {
-            return;
+            return null;
         }
 
-        if ($this->containsDangerousPayload($header)) {
-            $fail('Isi file terdeteksi tidak aman atau tidak sesuai dengan format dokumen.');
-
-            return;
+        if (self::containsDangerousPayload($header)) {
+            return 'Isi file terdeteksi tidak aman atau tidak sesuai dengan format dokumen.';
         }
 
-        if (! $this->matchesExpectedSignature($ext, $header)) {
-            $fail('Isi file tidak sesuai dengan ekstensi .'.strtoupper($ext).'.');
+        $ext = strtolower((string) pathinfo(basename($originalName), PATHINFO_EXTENSION));
+        if (! self::matchesExpectedSignature($ext, $header)) {
+            return 'Isi file tidak sesuai dengan ekstensi .'.strtoupper($ext).'.';
         }
+
+        return null;
     }
 
-    private function containsDangerousPayload(string $header): bool
+    private static function containsDangerousPayload(string $header): bool
     {
         if (str_starts_with($header, 'MZ') || str_starts_with($header, "\x7fELF") || str_starts_with($header, '#!')) {
             return true;
@@ -88,7 +130,7 @@ class SafeDocumentFile implements ValidationRule
         return false;
     }
 
-    private function matchesExpectedSignature(string $ext, string $header): bool
+    private static function matchesExpectedSignature(string $ext, string $header): bool
     {
         return match ($ext) {
             'pdf' => str_contains($header, '%PDF-'),

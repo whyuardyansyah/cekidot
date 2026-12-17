@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ArsipSuratController;
 use App\Http\Controllers\Admin\CapaianController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DokumenAkipController;
+use App\Http\Controllers\Admin\DokumenChunkController;
 use App\Http\Controllers\Admin\DokumenIkiController;
 use App\Http\Controllers\Admin\FolderDokumenController;
 use App\Http\Controllers\Admin\IkuController;
@@ -126,6 +127,10 @@ Route::prefix('admin')->middleware(['role:super_admin,admin_divisi,admin_bidang'
     Route::post('/iki/edit', [DokumenIkiController::class, 'update'])->name('admin.iki.update');
     Route::post('/iki/delete/{id}', [DokumenIkiController::class, 'destroy'])->name('admin.iki.destroy');
     Route::post('/iki/toggle/{id}', [DokumenIkiController::class, 'toggleStatus'])->name('admin.iki.toggle');
+
+    // Chunked Pre-Upload Dokumen (AKIP & IKI)
+    Route::post('/dokumen-upload/chunk', [DokumenChunkController::class, 'uploadChunk'])->name('admin.dokumen.chunk');
+    Route::post('/dokumen-upload/cancel', [DokumenChunkController::class, 'cancelChunk'])->name('admin.dokumen.chunk.cancel');
 
     // IKU
     Route::get('/iku', [IkuController::class, 'index'])->name('admin.iku.index');

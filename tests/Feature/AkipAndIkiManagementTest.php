@@ -15,6 +15,15 @@ afterEach(function () {
             @unlink($file);
         }
     }
+
+    $tempRoot = storage_path('app/temp_uploads');
+    if (is_dir($tempRoot)) {
+        foreach (glob($tempRoot.'/*/*') ?: [] as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+    }
 });
 
 test('admin akip dapat upload, update file hingga 25mb, dan file lama terhapus', function () {
@@ -203,6 +212,11 @@ test('tampilan admin akip dan iki memperbaiki layout modal, handler edit, batas 
     $akipRes->assertDontSee('transform: translateY(6px)', false);
     $akipRes->assertSee('action="/admin/akip/upload"', false);
     $akipRes->assertSee('action="/admin/akip/edit"', false);
+    $akipRes->assertSee('id="uploadProgressBox"', false);
+    $akipRes->assertSee('id="editUploadProgressBox"', false);
+    $akipRes->assertSee('id="tempUploadToken"', false);
+    $akipRes->assertSee('id="editTempUploadToken"', false);
+    $akipRes->assertSee('DokumenChunkUploader.init', false);
     $akipRes->assertDontSee("addEventListener('pointerenter'", false);
 
     $ikiRes = $this->get(route('admin.iki.index'));
@@ -217,6 +231,9 @@ test('tampilan admin akip dan iki memperbaiki layout modal, handler edit, batas 
     $ikiRes->assertSee('document.body.appendChild(modal)', false);
     $ikiRes->assertSee('action="/admin/iki/upload"', false);
     $ikiRes->assertSee('action="/admin/iki/edit"', false);
+    $ikiRes->assertSee('id="uploadProgressBox"', false);
+    $ikiRes->assertSee('id="editUploadProgressBox"', false);
+    $ikiRes->assertSee('DokumenChunkUploader.init', false);
 
     // GET pada URL form edit/upload tidak memicu 405 dan diarahkan kembali ke halaman utama AKIP/IKI
     $this->get('/admin/akip/edit')->assertRedirect(route('admin.akip.index'));
@@ -254,4 +271,141 @@ test('tampilan admin akip dan iki memperbaiki layout modal, handler edit, batas 
     $this->get(route('akip.public', ['tahun' => 2026, 'search' => 'TidakAda']))
         ->assertOk()
         ->assertDontSee('AKIP Publik');
+});
+
+test('chunked pre-upload menyimpan bertahap dengan token aman dan langsung aktif saat simpan atau update', function () {
+    $adminA = User::create([
+        'username' => 'chunk_admin_a',
+        'nama_admin' => 'Chunk Admin A',
+        'password' => 'secret123',
+        'role' => 'super_admin',
+        'divisi' => 'Program',
+        'is_active' => true,
+    ]);
+    $adminB = User::create([
+        'username' => 'chunk_admin_b',
+        'nama_admin' => 'Chunk Admin B',
+        'password' => 'secret123',
+        'role' => 'admin_divisi',
+        'divisi' => 'Program',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($adminA);
+
+    $part1 = "%PDF-1.4\n1 0 obj\n";
+    $part2 = "<< /Type /Catalog >>\nendobj\n";
+    $fullContent = $part1.$part2;
+    $uploadId = 'uploadtestchunk0001';
+
+    $res1 = $this->postJson(route('admin.dokumen.chunk'), [
+        'upload_id' => $uploadId,
+        'chunk_index' => 0,
+        'total_chunks' => 2,
+        'total_size' => strlen($fullContent),
+        'original_name' => 'uji_chunk_akip.pdf',
+        'chunk' => UploadedFile::fake()->createWithContent('chunk0.part', $part1),
+    ]);
+    $res1->assertOk()->assertJson([
+        'completed' => false,
+        'chunk_index' => 0,
+        'received_chunks' => 1,
+    ]);
+
+    $res2 = $this->postJson(route('admin.dokumen.chunk'), [
+        'upload_id' => $uploadId,
+        'chunk_index' => 1,
+        'total_chunks' => 2,
+        'total_size' => strlen($fullContent),
+        'original_name' => 'uji_chunk_akip.pdf',
+        'chunk' => UploadedFile::fake()->createWithContent('chunk1.part', $part2),
+    ]);
+    $res2->assertOk()->assertJson([
+        'completed' => true,
+        'original_name' => 'uji_chunk_akip.pdf',
+        'ext' => 'pdf',
+        'size' => strlen($fullContent),
+    ]);
+    $token = (string) $res2->json('token');
+    expect($token)->toMatch('/^[a-f0-9]{32}$/');
+
+    // Admin lain tidak bisa memakai token milik Admin A
+    $this->actingAs($adminB)
+        ->post(route('admin.iki.store'), [
+            'judul' => 'Coba Curi Token',
+            'tahun' => 2026,
+            'divisi' => 'Program',
+            'tipe_konten' => 'file',
+            'temp_upload_token' => $token,
+        ])->assertSessionHasErrors('file_dokumen');
+
+    // Admin A menyimpan AKIP menggunakan token tanpa mengirim ulang file
+    $this->actingAs($adminA)
+        ->post(route('admin.akip.store'), [
+            'judul' => 'AKIP Chunked 2026',
+            'tahun' => 2026,
+            'tipe_konten' => 'file',
+            'temp_upload_token' => $token,
+        ])->assertRedirect(route('admin.akip.index', ['tahun' => 2026]))
+        ->assertSessionHasNoErrors();
+
+    $akip = DokumenAkip::where('judul', 'AKIP Chunked 2026')->firstOrFail();
+    $savedPath = public_path('storage/uploads/akip/'.$akip->file_dokumen);
+    expect(is_file($savedPath))->toBeTrue();
+    expect(file_get_contents($savedPath))->toBe($fullContent);
+
+    // Update file pada AKIP dengan chunked upload baru + cek file lama terhapus
+    $newContent = "%PDF-1.4\n%revisi-chunk\n";
+    $editChunk = $this->postJson(route('admin.dokumen.chunk'), [
+        'upload_id' => 'uploadtestchunk0002',
+        'chunk_index' => 0,
+        'total_chunks' => 1,
+        'total_size' => strlen($newContent),
+        'original_name' => 'uji_chunk_revisi.pdf',
+        'chunk' => UploadedFile::fake()->createWithContent('chunk0.part', $newContent),
+    ])->assertOk();
+    $editToken = (string) $editChunk->json('token');
+
+    $oldFile = $akip->file_dokumen;
+    $this->post(route('admin.akip.update'), [
+        'edit_id' => $akip->id,
+        'edit_judul' => 'AKIP Chunked 2026 Final',
+        'edit_tahun' => 2026,
+        'edit_tipe_konten' => 'file',
+        'edit_temp_upload_token' => $editToken,
+    ])->assertRedirect(route('admin.akip.index', ['tahun' => 2026]))
+        ->assertSessionHasNoErrors();
+
+    $akip->refresh();
+    expect($akip->file_dokumen)->not->toBe($oldFile);
+    expect(is_file(public_path('storage/uploads/akip/'.$oldFile)))->toBeFalse();
+    expect(file_get_contents(public_path('storage/uploads/akip/'.$akip->file_dokumen)))->toBe($newContent);
+
+    // Cancel token menghapus file sementara
+    $cancelChunk = $this->postJson(route('admin.dokumen.chunk'), [
+        'upload_id' => 'uploadtestchunk0003',
+        'chunk_index' => 0,
+        'total_chunks' => 1,
+        'total_size' => strlen($newContent),
+        'original_name' => 'uji_chunk_cancel.pdf',
+        'chunk' => UploadedFile::fake()->createWithContent('chunk0.part', $newContent),
+    ])->assertOk();
+    $cancelToken = (string) $cancelChunk->json('token');
+    expect(is_file(storage_path('app/temp_uploads/'.$adminA->id.'/'.$cancelToken.'.bin')))->toBeTrue();
+
+    $this->postJson(route('admin.dokumen.chunk.cancel'), ['token' => $cancelToken])
+        ->assertOk()
+        ->assertJson(['ok' => true]);
+    expect(is_file(storage_path('app/temp_uploads/'.$adminA->id.'/'.$cancelToken.'.bin')))->toBeFalse();
+
+    // Chunked upload file palsu berisi skrip tetap ditolak sebelum menghasilkan token
+    $badPayload = '<script>alert(1)</script>';
+    $this->postJson(route('admin.dokumen.chunk'), [
+        'upload_id' => 'uploadtestchunk0004',
+        'chunk_index' => 0,
+        'total_chunks' => 1,
+        'total_size' => strlen($badPayload),
+        'original_name' => 'uji_palsu_chunk.pdf',
+        'chunk' => UploadedFile::fake()->createWithContent('chunk0.part', $badPayload),
+    ])->assertStatus(422);
 });

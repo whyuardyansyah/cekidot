@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DokumenIkiController extends Controller
@@ -100,8 +101,9 @@ class DokumenIkiController extends Controller
             'tahun' => 'required|integer|in:'.implode(',', $this->tahun_list),
             'divisi' => 'nullable|string|in:'.implode(',', $this->divisi_list),
             'tipe_konten' => 'required|in:file,link',
+            'temp_upload_token' => 'nullable|string|regex:/^[a-f0-9]{32}$/',
             'file_dokumen' => [
-                'required_if:tipe_konten,file',
+                Rule::requiredIf(fn (): bool => $request->input('tipe_konten') === 'file' && ! $request->filled('temp_upload_token')),
                 'nullable',
                 'file',
                 'max:'.self::MAX_FILE_KB,
@@ -111,7 +113,7 @@ class DokumenIkiController extends Controller
             'deskripsi' => 'nullable|string|max:2000',
         ], [
             'judul.required' => 'Judul dokumen wajib diisi.',
-            'file_dokumen.required_if' => 'File dokumen wajib dipilih.',
+            'file_dokumen.required' => 'File dokumen wajib dipilih.',
             'file_dokumen.max' => 'Ukuran file maksimal 25 MB.',
             'link_url.required_if' => 'URL/Link dokumen wajib diisi.',
             'link_url.url' => 'URL/Link harus diawali http:// atau https://.',
@@ -119,8 +121,10 @@ class DokumenIkiController extends Controller
 
         $user = Auth::user();
         $fileData = ['name' => '', 'type' => '', 'size' => 0];
-        if ($request->hasFile('file_dokumen')) {
-            $fileData = $this->uploadFile($request->file('file_dokumen'), 'iki');
+        if ($request->tipe_konten === 'file') {
+            $fileData = $this->resolveIncomingFile($request, 'file_dokumen', 'temp_upload_token', 'iki') ?? $fileData;
+        } else {
+            $this->discardTempUpload($request->input('temp_upload_token'));
         }
 
         DokumenIki::create([
@@ -156,6 +160,7 @@ class DokumenIkiController extends Controller
             'edit_divisi' => 'nullable|string|in:'.implode(',', $this->divisi_list),
             'edit_tipe_konten' => 'required|in:file,link',
             'edit_link_url' => 'required_if:edit_tipe_konten,link|nullable|url:http,https',
+            'edit_temp_upload_token' => 'nullable|string|regex:/^[a-f0-9]{32}$/',
             'edit_file' => [
                 'nullable',
                 'file',
@@ -173,6 +178,7 @@ class DokumenIkiController extends Controller
         if (
             $request->edit_tipe_konten === 'file'
             && ! $request->hasFile('edit_file')
+            && ! $request->filled('edit_temp_upload_token')
             && empty($dokumen->file_dokumen)
         ) {
             return back()->withErrors([
@@ -196,6 +202,7 @@ class DokumenIkiController extends Controller
         }
 
         if ($request->edit_tipe_konten === 'link') {
+            $this->discardTempUpload($request->input('edit_temp_upload_token'));
             $this->deleteFile($dokumen->file_dokumen, 'iki');
             $data += [
                 'link_url' => $request->edit_link_url,
@@ -205,13 +212,13 @@ class DokumenIkiController extends Controller
             ];
         } else {
             $data['link_url'] = null;
-            if ($request->hasFile('edit_file')) {
+            $incomingFile = $this->resolveIncomingFile($request, 'edit_file', 'edit_temp_upload_token', 'iki');
+            if ($incomingFile !== null) {
                 $this->deleteFile($dokumen->file_dokumen, 'iki');
-                $f = $this->uploadFile($request->file('edit_file'), 'iki');
                 $data += [
-                    'file_dokumen' => $f['name'],
-                    'file_type' => $f['type'],
-                    'file_size' => $f['size'],
+                    'file_dokumen' => $incomingFile['name'],
+                    'file_type' => $incomingFile['type'],
+                    'file_size' => $incomingFile['size'],
                 ];
             }
         }

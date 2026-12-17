@@ -10,6 +10,7 @@ use App\Rules\SafeDocumentFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DokumenAkipController extends Controller
@@ -63,8 +64,9 @@ class DokumenAkipController extends Controller
             'judul' => 'required|string|max:255',
             'tahun' => 'required|integer|in:'.implode(',', $this->tahun_list),
             'tipe_konten' => 'required|in:file,link',
+            'temp_upload_token' => 'nullable|string|regex:/^[a-f0-9]{32}$/',
             'file_dokumen' => [
-                'required_if:tipe_konten,file',
+                Rule::requiredIf(fn (): bool => $request->input('tipe_konten') === 'file' && ! $request->filled('temp_upload_token')),
                 'nullable',
                 'file',
                 'max:'.self::MAX_FILE_KB,
@@ -74,15 +76,17 @@ class DokumenAkipController extends Controller
             'deskripsi' => 'nullable|string|max:2000',
         ], [
             'judul.required' => 'Judul dokumen wajib diisi.',
-            'file_dokumen.required_if' => 'File dokumen wajib dipilih.',
+            'file_dokumen.required' => 'File dokumen wajib dipilih.',
             'file_dokumen.max' => 'Ukuran file maksimal 25 MB.',
             'link_url.required_if' => 'URL/Link dokumen wajib diisi.',
             'link_url.url' => 'URL/Link harus diawali http:// atau https://.',
         ]);
 
         $fileData = ['name' => '', 'type' => '', 'size' => 0];
-        if ($request->hasFile('file_dokumen')) {
-            $fileData = $this->uploadFile($request->file('file_dokumen'), 'akip');
+        if ($request->tipe_konten === 'file') {
+            $fileData = $this->resolveIncomingFile($request, 'file_dokumen', 'temp_upload_token', 'akip') ?? $fileData;
+        } else {
+            $this->discardTempUpload($request->input('temp_upload_token'));
         }
 
         DokumenAkip::create([
@@ -113,6 +117,7 @@ class DokumenAkipController extends Controller
             'edit_tahun' => 'required|integer|in:'.implode(',', $this->tahun_list),
             'edit_tipe_konten' => 'required|in:file,link',
             'edit_link_url' => 'required_if:edit_tipe_konten,link|nullable|url:http,https',
+            'edit_temp_upload_token' => 'nullable|string|regex:/^[a-f0-9]{32}$/',
             'edit_file' => [
                 'nullable',
                 'file',
@@ -130,6 +135,7 @@ class DokumenAkipController extends Controller
         if (
             $request->edit_tipe_konten === 'file'
             && ! $request->hasFile('edit_file')
+            && ! $request->filled('edit_temp_upload_token')
             && empty($dokumen->file_dokumen)
         ) {
             return back()->withErrors([
@@ -145,6 +151,7 @@ class DokumenAkipController extends Controller
         ];
 
         if ($request->edit_tipe_konten === 'link') {
+            $this->discardTempUpload($request->input('edit_temp_upload_token'));
             $this->deleteFile($dokumen->file_dokumen, 'akip');
             $data += [
                 'link_url' => $request->edit_link_url,
@@ -154,13 +161,13 @@ class DokumenAkipController extends Controller
             ];
         } else {
             $data['link_url'] = null;
-            if ($request->hasFile('edit_file')) {
+            $incomingFile = $this->resolveIncomingFile($request, 'edit_file', 'edit_temp_upload_token', 'akip');
+            if ($incomingFile !== null) {
                 $this->deleteFile($dokumen->file_dokumen, 'akip');
-                $f = $this->uploadFile($request->file('edit_file'), 'akip');
                 $data += [
-                    'file_dokumen' => $f['name'],
-                    'file_type' => $f['type'],
-                    'file_size' => $f['size'],
+                    'file_dokumen' => $incomingFile['name'],
+                    'file_type' => $incomingFile['type'],
+                    'file_size' => $incomingFile['size'],
                 ];
             }
         }

@@ -1000,6 +1000,7 @@
     <form method="post" enctype="multipart/form-data" id="uploadForm" action="{{ route('admin.akip.store', [], false) }}">
         @csrf
         <input type="hidden" name="action" value="upload">
+        <input type="hidden" name="temp_upload_token" id="tempUploadToken">
         
         <div class="form-grid">
             <div class="form-group full-width">
@@ -1044,6 +1045,7 @@
                         <i class="fas fa-times"></i> Hapus
                     </button>
                 </div>
+                @include('admin.partials.dokumen-chunk-progress', ['boxId' => 'uploadProgressBox'])
             </div>
             
             <div class="form-group full-width link-input-wrapper" id="linkInputSection">
@@ -1180,6 +1182,7 @@
             @csrf
             <input type="hidden" name="edit_id" id="edit_id">
             <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="edit_temp_upload_token" id="editTempUploadToken">
 
             <div class="form-grid">
                 <div class="form-group full-width">
@@ -1227,6 +1230,7 @@
                             <i class="fas fa-times"></i> Hapus
                         </button>
                     </div>
+                    @include('admin.partials.dokumen-chunk-progress', ['boxId' => 'editUploadProgressBox'])
                     <span class="format-hint"><i class="fas fa-info-circle"></i> Format: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ZIP, RAR, 7z, JPG, JPEG, PNG, GIF, WEBP, TXT, CSV | Maks 25MB</span>
                 </div>
 
@@ -1323,12 +1327,15 @@
     </div>
 </div>
 
-<script>
-var MAX_FILE_BYTES = 25 * 1024 * 1024;
+@include('admin.partials.dokumen-chunk-uploader')
 
+<script>
 function closeModal(id) {
     var modal = document.getElementById(id);
     if (modal) modal.classList.remove('show');
+    if (id === 'editModal' && window.DokumenChunkUploaders && window.DokumenChunkUploaders.edit) {
+        window.DokumenChunkUploaders.edit.reset(true);
+    }
     document.body.style.overflow = '';
 }
 
@@ -1348,17 +1355,15 @@ function openModal(id) {
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         document.querySelectorAll('.modal-overlay.show').forEach(function(el) {
-            el.classList.remove('show');
+            closeModal(el.id);
         });
-        document.body.style.overflow = '';
     }
 });
 
 document.querySelectorAll('.modal-overlay').forEach(function(el) {
     el.addEventListener('click', function(e) {
         if (e.target === this) {
-            this.classList.remove('show');
-            document.body.style.overflow = '';
+            closeModal(this.id);
         }
     });
 });
@@ -1374,46 +1379,6 @@ function getFileIcon(ext) {
         'txt': 'fa-file-alt', 'csv': 'fa-file-csv'
     };
     return iconMap[ext] || 'fa-file';
-}
-
-function bindFilePreview(inputId, previewId, nameId, sizeId, removeBtnId) {
-    var input = document.getElementById(inputId);
-    var preview = document.getElementById(previewId);
-    var nameEl = document.getElementById(nameId);
-    var sizeEl = document.getElementById(sizeId);
-    var removeBtn = document.getElementById(removeBtnId);
-
-    if (input) {
-        input.addEventListener('change', function() {
-            if (!this.files || !this.files[0]) {
-                preview.classList.remove('show');
-                return;
-            }
-            var file = this.files[0];
-            if (file.size > MAX_FILE_BYTES) {
-                alert('Ukuran file "' + file.name + '" melebihi batas maksimal 25 MB.');
-                this.value = '';
-                preview.classList.remove('show');
-                return;
-            }
-            var size = (file.size / 1024 / 1024).toFixed(2);
-            var ext = file.name.split('.').pop().toLowerCase();
-            var icon = getFileIcon(ext);
-            preview.querySelector('.file-icon i').className = 'fas ' + icon;
-            nameEl.textContent = file.name;
-            sizeEl.textContent = '(' + size + ' MB)';
-            preview.classList.add('show');
-        });
-    }
-
-    if (removeBtn) {
-        removeBtn.addEventListener('click', function() {
-            if (input) input.value = '';
-            preview.classList.remove('show');
-            nameEl.textContent = '';
-            sizeEl.textContent = '';
-        });
-    }
 }
 
 function setEditTipeKonten(value) {
@@ -1438,10 +1403,13 @@ function setEditTipeKonten(value) {
         editLinkSection.classList.add('show');
         editFileInput.required = false;
         editLinkInput.required = true;
+        if (window.DokumenChunkUploaders && window.DokumenChunkUploaders.edit) {
+            window.DokumenChunkUploaders.edit.reset(true);
+        }
     }
 }
 
-// Tipe Konten Toggle & File Preview (Upload + Edit)
+// Tipe Konten Toggle & Chunked Pre-Upload Progress (Create + Edit)
 document.addEventListener('DOMContentLoaded', function() {
     var toggleButtons = document.querySelectorAll('#tipeKontenToggle .toggle-btn');
     var tipeKontenInput = document.getElementById('tipeKontenInput');
@@ -1459,7 +1427,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (value === 'file') {
             fileSection.style.display = 'block';
             linkSection.classList.remove('show');
-            fileInput.required = true;
+            var hasCreateToken = document.getElementById('tempUploadToken') && document.getElementById('tempUploadToken').value !== '';
+            fileInput.required = !hasCreateToken;
             linkInput.required = false;
             linkInput.value = '';
         } else {
@@ -1467,8 +1436,9 @@ document.addEventListener('DOMContentLoaded', function() {
             linkSection.classList.add('show');
             fileInput.required = false;
             linkInput.required = true;
-            fileInput.value = '';
-            document.getElementById('filePreview').classList.remove('show');
+            if (window.DokumenChunkUploaders && window.DokumenChunkUploaders.create) {
+                window.DokumenChunkUploaders.create.reset(true);
+            }
         }
     }
 
@@ -1477,7 +1447,6 @@ document.addEventListener('DOMContentLoaded', function() {
             setTipeKonten(this.dataset.value);
         });
     });
-    setTipeKonten('file');
 
     document.querySelectorAll('#editTipeKontenToggle .toggle-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
@@ -1485,43 +1454,39 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    bindFilePreview('fileInput', 'filePreview', 'fileName', 'fileSize', 'btnRemoveFile');
-    bindFilePreview('editFileInput', 'editFilePreview', 'editFileName', 'editFileSize', 'editBtnRemoveFile');
+    window.DokumenChunkUploader.init({
+        key: 'create',
+        formId: 'uploadForm',
+        inputId: 'fileInput',
+        tokenInputId: 'tempUploadToken',
+        previewId: 'filePreview',
+        nameId: 'fileName',
+        sizeId: 'fileSize',
+        removeBtnId: 'btnRemoveFile',
+        progressBoxId: 'uploadProgressBox',
+        submitBtnId: 'btnUpload',
+        submitSavingText: 'Menyimpan...',
+        requireFileWhenFileType: true,
+        tipeInputId: 'tipeKontenInput'
+    });
 
-    var uploadForm = document.getElementById('uploadForm');
-    if (uploadForm) {
-        uploadForm.addEventListener('submit', function(e) {
-            var f = fileInput && fileInput.files && fileInput.files[0];
-            if (f && f.size > MAX_FILE_BYTES) {
-                e.preventDefault();
-                alert('Ukuran file maksimal 25 MB.');
-                return;
-            }
-            var btn = document.getElementById('btnUpload');
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengunggah...';
-            }
-        });
-    }
+    window.DokumenChunkUploader.init({
+        key: 'edit',
+        formId: 'editForm',
+        inputId: 'editFileInput',
+        tokenInputId: 'editTempUploadToken',
+        previewId: 'editFilePreview',
+        nameId: 'editFileName',
+        sizeId: 'editFileSize',
+        removeBtnId: 'editBtnRemoveFile',
+        progressBoxId: 'editUploadProgressBox',
+        submitBtnId: 'btnEditSubmit',
+        submitSavingText: 'Menyimpan...',
+        requireFileWhenFileType: false,
+        tipeInputId: 'editTipeKontenInput'
+    });
 
-    var editForm = document.getElementById('editForm');
-    if (editForm) {
-        editForm.addEventListener('submit', function(e) {
-            var editFileInput = document.getElementById('editFileInput');
-            var f = editFileInput && editFileInput.files && editFileInput.files[0];
-            if (f && f.size > MAX_FILE_BYTES) {
-                e.preventDefault();
-                alert('Ukuran file maksimal 25 MB.');
-                return;
-            }
-            var btn = document.getElementById('btnEditSubmit');
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
-            }
-        });
-    }
+    setTipeKonten('file');
 });
 
 // Edit Modal Functions
@@ -1534,6 +1499,10 @@ function openEditModal(btn) {
     var file_dokumen = btn.dataset.file || '';
     var link_url = btn.dataset.link || '';
 
+    if (window.DokumenChunkUploaders && window.DokumenChunkUploaders.edit) {
+        window.DokumenChunkUploaders.edit.reset(true);
+    }
+
     document.getElementById('edit_id').value = id;
     document.getElementById('edit_judul').value = judul;
     document.getElementById('edit_deskripsi').value = deskripsi;
@@ -1542,9 +1511,6 @@ function openEditModal(btn) {
     document.getElementById('edit_link_url').value = link_url;
 
     setEditTipeKonten(tipe_konten);
-
-    document.getElementById('editFilePreview').classList.remove('show');
-    document.getElementById('editFileInput').value = '';
 
     openModal('editModal');
 }
